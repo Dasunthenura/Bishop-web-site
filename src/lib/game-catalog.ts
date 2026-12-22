@@ -10,6 +10,7 @@ export const GAME_ALIASES: Record<string, string[]> = {
   'need for speed': ['nfs'],
   'call of duty: black ops ii': ['bo2', 'black ops 2'],
   'call of duty: modern warfare 2': ['mw2', 'modern warfare 2'],
+  'call of duty: modern warfare 3': ['mw3', 'modern warfare 3'],
   'far cry 6': ['fc6'],
 }
 

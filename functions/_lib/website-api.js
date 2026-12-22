@@ -20,6 +20,13 @@ import {
   ProductInputError,
   updateProductPayload,
 } from './catalog.js'
+import {
+  InputError as GameInputError,
+  assertUniqueSlug as assertUniqueGameSlug,
+  createGamePayload,
+  hasRightsCover,
+  updateGamePayload,
+} from './game-admin.js'
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -189,15 +196,22 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
   }
 
   async function loadGames(sb) {
+    // A failed games read is surfaced to the client as `gamesError` instead of
+    // being flattened to an empty list: customers must be able to tell
+    // "no published games" apart from "the catalog database is unreachable".
     try {
       const [games, images] = await Promise.all([
         sb.publicSelect('public_games', 'select=*&order=title'),
         sb.publicSelect('public_game_images', 'select=game_id,storage_path,image_kind,sort_order&order=sort_order'),
       ])
-      return mapPublicGames(games, images, sb.url)
+      return { games: mapPublicGames(games, images, sb.url), error: null }
     } catch (error) {
-      console.warn('Public games unavailable while loading /api/site:', error instanceof Error ? error.message : error)
-      return []
+      console.error('Public games unavailable while loading /api/site:', error instanceof Error ? error.message : error)
+      return {
+        games: [],
+        error:
+          'The PC games catalog could not be read from the database right now. This is a connection problem, not an empty collection.',
+      }
     }
   }
 
@@ -317,7 +331,7 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
         console.error('Public catalog read failed:', error instanceof Error ? error.message : error)
         throw new HttpError(503, 'The online catalog is temporarily unavailable.')
       }
-      const [games, projects, pulse, tickets] = await Promise.all([
+      const [gamesResult, projects, pulse, tickets] = await Promise.all([
         loadGames(sb),
         loadProjects(sb),
         loadPulse(sb),
@@ -326,7 +340,8 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
       return json({
         tickets,
         products: mapPublicCatalog(products, images, sb.url),
-        games,
+        games: gamesResult.games,
+        gamesError: gamesResult.error,
         projects,
         pulse,
         demo: false,
@@ -429,6 +444,135 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
       if (!row) throw new HttpError(404, 'This product no longer exists.')
       await audit(sb, token, user, 'product.updated', 'products', id)
       return json(row)
+    }
+
+    /* ---------------------------- staff game catalog ------------------------ */
+    if (pathname === '/api/admin/games' && (method === 'GET' || method === 'POST')) {
+      const { sb, token, user } = await requireAdmin(request)
+      if (method === 'GET') {
+        const rows = await callAdmin(() => sb.selectAs('games', 'select=*&order=created_at.desc', token))
+        const games = Array.isArray(rows) ? rows : []
+        let covers = []
+        try {
+          covers = await callAdmin(() =>
+            sb.selectAs('game_images', 'select=game_id,image_kind,storage_path,rights_verified&image_kind=eq.cover&limit=500', token),
+          )
+        } catch (error) {
+          console.warn('game cover lookup failed:', error instanceof Error ? error.message : error)
+        }
+        const idToSlug = {}
+        for (const game of games) idToSlug[game.id] = game.slug
+        const coversBySlug = {}
+        for (const image of Array.isArray(covers) ? covers : []) {
+          const slug = idToSlug[image.game_id]
+          if (slug && !coversBySlug[slug]) {
+            coversBySlug[slug] = {
+              storage_path: image.storage_path,
+              rights_verified: Boolean(image.rights_verified),
+            }
+          }
+        }
+        return json({ games, covers: coversBySlug })
+      }
+      const body = await readJsonBody(request)
+      try {
+        const payload = createGamePayload(body)
+        if (payload.is_published) {
+          throw new GameInputError(
+            'A new game starts as a draft: save it, upload a rights-verified cover image, then publish it from the review tab.',
+          )
+        }
+        await assertUniqueGameSlug(sb, token, payload.slug)
+        const created = await callAdmin(() => sb.insertAs('games', payload, token))
+        const row = Array.isArray(created) ? created[0] : created
+        if (!row || !row.id) throw new HttpError(503, 'The games catalog service is temporarily unavailable.')
+        await audit(sb, token, user, 'game.created', 'games', row.id)
+        return json(row, 201)
+      } catch (error) {
+        if (error instanceof GameInputError) throw new HttpError(400, error.message)
+        throw error
+      }
+    }
+
+    if (pathname === '/api/admin/games/import' && method === 'POST') {
+      const { sb, token, user } = await requireAdmin(request)
+      const body = await readJsonBody(request, 512_000)
+      const incoming = Array.isArray(body?.games) ? body.games : Array.isArray(body) ? body : null
+      if (!incoming) throw new HttpError(400, 'Send { "games": [ ... ] } with the records you want to import.')
+      if (!incoming.length) throw new HttpError(400, 'The import list is empty.')
+      if (incoming.length > 40) throw new HttpError(400, 'Import at most 40 games per request — split larger lists into batches.')
+
+      const imported = []
+      const skipped = []
+      for (const entry of incoming) {
+        try {
+          const candidate = createGamePayload(entry)
+          const existingRows = await callAdmin(() =>
+            sb.selectAs('games', 'select=*&slug=eq.' + encodeURIComponent(candidate.slug) + '&limit=1', token),
+          )
+          const existing = Array.isArray(existingRows) ? existingRows[0] : null
+          const payload = existing ? updateGamePayload(entry, existing) : candidate
+          if (payload.is_published) {
+            if (!existing?.id) {
+              throw new GameInputError('New games are imported as drafts — upload a cover and publish from the review tab.')
+            }
+            if (!(await hasRightsCover(sb, token, existing.id))) {
+              throw new GameInputError('No rights-verified cover image is in the image library for this game.')
+            }
+          }
+          if (existing?.id) {
+            const updated = await callAdmin(() => sb.patchAs('games', 'id=eq.' + existing.id, payload, token))
+            const row = Array.isArray(updated) ? updated[0] : null
+            if (row) imported.push({ slug: payload.slug, id: row.id, action: 'updated' })
+          } else {
+            const created = await callAdmin(() => sb.insertAs('games', payload, token))
+            const row = Array.isArray(created) ? created[0] : created
+            if (row?.id) imported.push({ slug: payload.slug, id: row.id, action: 'created' })
+          }
+        } catch (error) {
+          skipped.push({
+            slug: typeof entry?.slug === 'string' ? entry.slug : String(entry?.title ?? 'unknown'),
+            error: error instanceof Error ? error.message : 'Import failed.',
+          })
+        }
+      }
+      if (imported.length) await audit(sb, token, user, 'game.imported', 'games', null)
+      return json({ imported, skipped })
+    }
+
+    const gameMatch = pathname.match(/^\/api\/admin\/games\/([^/]+)$/)
+    if (gameMatch && (method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
+      const id = decodeURIComponent(gameMatch[1])
+      if (!isValidUuid(id)) throw new HttpError(404, 'This game no longer exists.')
+      const { sb, token, user } = await requireAdmin(request)
+      if (method === 'DELETE') {
+        const archived = await callAdmin(() =>
+          sb.patchAs('games', 'id=eq.' + id, { is_archived: true, is_published: false }, token),
+        )
+        if (!Array.isArray(archived) || !archived[0]) throw new HttpError(404, 'This game no longer exists.')
+        await audit(sb, token, user, 'game.archived', 'games', id)
+        return json({})
+      }
+      const body = await readJsonBody(request)
+      const existing = await callAdmin(() => sb.selectAs('games', 'select=*&id=eq.' + id + '&limit=1', token))
+      if (!Array.isArray(existing) || !existing[0]) throw new HttpError(404, 'This game no longer exists.')
+      try {
+        const patch = updateGamePayload(body, existing[0])
+        await assertUniqueGameSlug(sb, token, patch.slug, id)
+        if (patch.is_published && !(await hasRightsCover(sb, token, id))) {
+          throw new GameInputError(
+            'This game cannot be published yet: no rights-verified cover image is in the image library. Upload the cover and confirm its rights first.',
+          )
+        }
+        const updated = await callAdmin(() => sb.patchAs('games', 'id=eq.' + id, patch, token))
+        const row = Array.isArray(updated) ? updated[0] : updated
+        if (!row) throw new HttpError(404, 'This game no longer exists.')
+        await audit(sb, token, user, 'game.updated', 'games', id)
+        return json(row)
+      } catch (error) {
+        if (error instanceof GameInputError) throw new HttpError(400, error.message)
+        throw error
+      }
     }
 
     throw new HttpError(404, 'The requested resource is unavailable.')

@@ -15,6 +15,7 @@ import { warmRoute } from './warm-route'
 import type { TrackingTicket } from './tracking-model'
 import type { Lang, Product, Project, Pulse } from './types'
 import { fetchSupabaseSnapshot, supabaseConfigured, type CatalogGame } from './supabase'
+import { gamesPreviewEnabled, previewGames, previewProducts } from './game-preview'
 
 type Route =
   | { name: 'home' }
@@ -86,6 +87,10 @@ interface AppContextValue {
   refresh: () => Promise<void>
   demo: boolean
   live: boolean
+  /** Set when the games read failed — never flattened into an empty list. */
+  gamesError: string | null
+  /** 'preview' while the development fixture drives the catalog. */
+  gamesSource: 'live' | 'preview'
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -113,6 +118,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [live, setLive] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
   const [games, setGames] = useState<CatalogGame[]>([])
+  const [gamesError, setGamesError] = useState<string | null>(null)
+  const [gamesSource, setGamesSource] = useState<'live' | 'preview'>('live')
   const [projects, setProjects] = useState<Project[]>([])
   const [cloudPulse, setCloudPulse] = useState<Pulse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -207,12 +214,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
         else throw error
       }
       if (request !== refreshRequest.current) return
-      setJobs(snapshot.tickets)
-      setProducts(snapshot.products.map(product => {
+      let loadedProducts: Product[] = snapshot.products.map(product => {
         const availability = product.availability || (product.stock > 0 ? 'in_stock' : 'out_of_stock')
         return { ...product, availability, stock: availability === 'in_stock' ? 4 : availability === 'out_of_stock' ? 0 : -1 }
-      }))
-      setGames('games' in snapshot ? snapshot.games as CatalogGame[] : [])
+      })
+      let loadedGames = 'games' in snapshot && snapshot.games ? snapshot.games as CatalogGame[] : []
+      let loadedGamesError = (snapshot as { gamesError?: string | null }).gamesError ?? null
+
+      // Development-only fixture preview (VITE_GAMES_PREVIEW=true). Guarded by
+      // import.meta.env.DEV so production builds always read the public API.
+      if (import.meta.env.DEV && gamesPreviewEnabled) {
+        loadedGames = await previewGames()
+        loadedGamesError = null
+        loadedProducts = previewProducts()
+        if (request !== refreshRequest.current) return
+        setGamesSource('preview')
+      } else {
+        setGamesSource('live')
+      }
+
+      setJobs(snapshot.tickets)
+      setProducts(loadedProducts)
+      setGames(loadedGames)
+      setGamesError(loadedGamesError)
       setProjects(snapshot.projects)
       setCloudPulse('pulse' in snapshot ? snapshot.pulse as Pulse : null)
       setDemo(snapshot.demo)
@@ -269,9 +293,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       lang, setLang, toggleLang, t,
       route, navigate, menuOpen, setMenuOpen,
 jobs, products, games, projects, pulse,
-      loading, error, refresh, demo, live,
+      loading, error, refresh, demo, live, gamesError, gamesSource,
     }),
-    [lang, setLang, toggleLang, t, route, navigate, menuOpen, jobs, products, games, projects, pulse, loading, error, refresh, demo, live],
+    [lang, setLang, toggleLang, t, route, navigate, menuOpen, jobs, products, games, projects, pulse, loading, error, refresh, demo, live, gamesError, gamesSource],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

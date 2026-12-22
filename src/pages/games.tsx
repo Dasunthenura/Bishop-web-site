@@ -1,126 +1,226 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Gamepad2, Heart, Search, Share2, SlidersHorizontal, X } from 'lucide-react'
+import { ChevronRight, Gamepad2, MessageCircle } from 'lucide-react'
 import { useApp } from '../lib/store'
 import type { CatalogGame } from '../lib/supabase'
-import { GAME_CATEGORIES, gameMatchesSearch, gamePriceLabel, gameRequestUrl } from '../lib/game-catalog'
-import { WhatsAppIcon } from '../components/brand'
+import {
+  gameMatchesAdvancedFilters,
+  gameMatchesQuickFilter,
+  gameMatchesSearch,
+  sortGames,
+  waGameLink,
+  type AdvancedGameFilters,
+  type GameSortId,
+  type QuickFilterId,
+} from '../lib/game-logic'
+import { GameCard, GameCardSkeleton } from '../components/games/game-card'
+import { CollectionCards } from '../components/games/collection-cards'
+import { FilterBar } from '../components/games/filter-bar'
+import { GameHero, CatalogLoading, CatalogDisconnected, CatalogEmpty, CatalogNoResults } from '../components/games/catalog-states'
+import { GamePackDock } from '../components/games/game-pack-panel'
+import { BudgetFinder } from '../components/games/budget-finder'
+import { PcCheck } from '../components/games/pc-check'
+import { GameDetail } from '../components/games/game-detail'
+import { RequestCenter } from '../components/request-center'
+import { useGamePack } from '../lib/game-pack'
 
-const seriesList = ['Call of Duty', 'Need for Speed', 'Far Cry']
-type RequestForm = { names: string; year: string; name: string; device: string; processor: string; ram: string; graphics: string; storage: string; message: string }
-const emptyRequest: RequestForm = { names: '', year: '', name: '', device: 'PC', processor: '', ram: '', graphics: '', storage: '', message: '' }
-const myGamesKey = 'bishop-my-games-v1'
-
-function availability(game: CatalogGame) {
-  return game.availability === 'in_stock' ? 'Available to inquire' : game.availability === 'out_of_stock' ? 'Currently unavailable' : 'Check availability'
-}
-
-function GameRequest({ initialTitle = '', onClose }: { initialTitle?: string; onClose?: () => void }) {
-  const [form, setForm] = useState<RequestForm>({ ...emptyRequest, names: initialTitle })
-  const [opened, setOpened] = useState(false)
-  useEffect(() => { if (initialTitle) setForm(current => ({ ...current, names: initialTitle })) }, [initialTitle])
-  useEffect(() => {
-    const openRequest = (event: Event) => {
-      const title = String((event as CustomEvent<string>).detail || '')
-      if (title) setForm(current => ({ ...current, names: title }))
-      setOpened(true)
-      document.getElementById('request-game')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-    window.addEventListener('bishop-open-game-request', openRequest)
-    return () => window.removeEventListener('bishop-open-game-request', openRequest)
-  }, [])
-  const patch = (key: keyof RequestForm, value: string) => setForm(current => ({ ...current, [key]: value }))
-  const makeMessage = () => {
-    const titles = form.names.split(/[,\n]/).map(item => item.trim()).filter(Boolean)
-    const lines = ['🎮 NEW GAME REQUEST', '', 'Hello Bishop Technologies!', '', "I'm looking for the following PC game(s).", ...titles.map(title => `🎮 Game: ${title}`)]
-    const optional: [string, string][] = [['Version / Year', form.year], ['Name', form.name], ['Device', form.device], ['Processor', form.processor], ['RAM', form.ram], ['Graphics', form.graphics], ['Available storage', form.storage], ['Additional message', form.message]]
-    optional.forEach(([label, value]) => { if (value.trim()) lines.push(`${label === 'Device' ? '💻' : '•'} ${label}: ${value.trim()}`) })
-    lines.push('', 'Please let me know availability, installation service price and compatibility.', '', 'Thank you!')
-    return lines.join('\n')
-  }
-  return <section id="request-game" className="scroll-mt-24 rounded-[26px] border border-white/10 bg-[#101c28] p-5 text-white shadow-xl sm:p-8">
-    <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
-      <div><p className="text-xs font-bold uppercase tracking-[.18em] text-emerald-300">Not in the catalog?</p><h2 className="mt-2 text-2xl font-bold sm:text-3xl">Can’t find your favourite game?</h2><p className="mt-2 max-w-xl text-sm leading-6 text-white/65">Tell us what you’re looking for. We’ll check legitimate availability and get back to you.</p></div>
-      {!opened && <button type="button" className="btn btn-whatsapp" onClick={() => setOpened(true)}><WhatsAppIcon size={17}/>Request a Game</button>}
-    </div>
-    {opened && <form className="mt-6 grid gap-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); if (!form.names.trim()) return; window.open(gameRequestUrl(makeMessage()), '_blank', 'noopener,noreferrer'); setOpened(false); onClose?.() }}>
-      <label className="sm:col-span-2 text-xs font-semibold">Game name(s) <span className="text-red-300">*</span><textarea required rows={2} value={form.names} onChange={event => patch('names', event.target.value)} placeholder="One title per line, or separate with commas" className="field mt-1 w-full bg-white text-slate-900" /></label>
-      <label className="text-xs font-semibold">Version / release year<input value={form.year} onChange={event => patch('year', event.target.value)} className="field mt-1 w-full bg-white text-slate-900" placeholder="Optional" /></label>
-      <label className="text-xs font-semibold">Your name<input value={form.name} onChange={event => patch('name', event.target.value)} className="field mt-1 w-full bg-white text-slate-900" placeholder="Optional" /></label>
-      <label className="text-xs font-semibold">PC or laptop<select value={form.device} onChange={event => patch('device', event.target.value)} className="field mt-1 w-full bg-white text-slate-900"><option>PC</option><option>Laptop</option></select></label>
-      <label className="text-xs font-semibold">Processor<input value={form.processor} onChange={event => patch('processor', event.target.value)} className="field mt-1 w-full bg-white text-slate-900" placeholder="Optional" /></label>
-      <label className="text-xs font-semibold">RAM<input value={form.ram} onChange={event => patch('ram', event.target.value)} className="field mt-1 w-full bg-white text-slate-900" placeholder="Optional" /></label>
-      <label className="text-xs font-semibold">Graphics card<input value={form.graphics} onChange={event => patch('graphics', event.target.value)} className="field mt-1 w-full bg-white text-slate-900" placeholder="Optional" /></label>
-      <label className="text-xs font-semibold">Available storage<input value={form.storage} onChange={event => patch('storage', event.target.value)} className="field mt-1 w-full bg-white text-slate-900" placeholder="Optional" /></label>
-      <label className="text-xs font-semibold sm:col-span-2">Additional message<textarea value={form.message} onChange={event => patch('message', event.target.value)} rows={2} className="field mt-1 w-full bg-white text-slate-900" placeholder="Optional" /></label>
-      <div className="flex flex-wrap gap-2 sm:col-span-2"><button type="submit" className="btn btn-whatsapp"><WhatsAppIcon size={16}/>Continue to WhatsApp</button><button type="button" className="btn btn-ghost border-white/25 text-white hover:bg-white/10" onClick={() => { setOpened(false); onClose?.() }}>Cancel</button><p className="self-center text-xs text-white/55">WhatsApp opens with a draft; you still need to press Send.</p></div>
-    </form>}
-  </section>
-}
-
-export function GameCard({ game, onAdd, selected }: { game: CatalogGame; onAdd: () => void; selected: boolean }) {
-  const { navigate } = useApp()
-  return <article className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
-    <button type="button" className="relative block aspect-[3/4] overflow-hidden bg-[#111d28] text-left" onClick={() => navigate(`/store/games/${game.slug}`)} aria-label={`View ${game.title} details`}>
-      {game.cover_url ? <img src={game.cover_url} alt={`${game.title} PC game cover`} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="grid h-full place-items-center p-5 text-center text-sm text-white/65"><span><Gamepad2 size={32} className="mx-auto mb-3 text-emerald-300"/>Artwork awaiting rights review</span></div>}
-      <span className="absolute left-2 top-2 rounded-full bg-black/65 px-2.5 py-1 text-[10px] font-semibold text-white">{game.release_year || 'PC'} · PC</span>
-    </button>
-    <div className="flex flex-1 flex-col p-3.5">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{game.categories?.[0] || 'PC Game'} · {availability(game)}</p>
-      <button type="button" onClick={() => navigate(`/store/games/${game.slug}`)} className="mt-1.5 min-h-10 text-left text-sm font-bold leading-5 hover:text-emerald-deep">{game.title}</button>
-      <p className="mt-2 font-tabular text-base font-extrabold text-emerald-deep">{gamePriceLabel(game.selling_price_lkr)}</p>
-      <div className="mt-auto grid grid-cols-[1fr_auto] gap-2 pt-3"><button className="btn btn-quiet btn-sm justify-center" onClick={() => navigate(`/store/games/${game.slug}`)}>Details</button><button className={`btn btn-sm ${selected ? 'btn-primary' : 'btn-ghost'}`} onClick={onAdd} aria-label={selected ? 'Remove from My Games' : 'Add to My Games'}>{selected ? <Check size={15}/> : <Heart size={15}/>}</button></div>
-    </div>
-  </article>
-}
+const DEFAULT_ADVANCED: AdvancedGameFilters = { ram: 'any', graphics: 'any', storage: null, yearFrom: null, yearTo: null, category: null, series: null }
 
 export function GamesPage({ slug }: { slug?: string }) {
-  const { games, navigate } = useApp()
-  const [query, setQuery] = useState(() => typeof window === 'undefined' ? '' : new URLSearchParams(window.location.search).get('q') || '')
-  const [category, setCategory] = useState('All Games')
-  const [series, setSeries] = useState('')
-  const [price, setPrice] = useState('any')
-  const [year, setYear] = useState('any')
-  const [sort, setSort] = useState('recent')
+  const { games, loading, error, gamesError, gamesSource, refresh, navigate, t } = useApp()
+  const { hydrate } = useGamePack()
+
+  const [query, setQuery] = useState(() => {
+    if (typeof window === 'undefined') return ''
+    return new URLSearchParams(window.location.search).get('q') || ''
+  })
+  const [quick, setQuick] = useState<QuickFilterId>('all')
+  const [sort, setSort] = useState<GameSortId>('recent')
+  const [advanced, setAdvanced] = useState<AdvancedGameFilters>(DEFAULT_ADVANCED)
   const [limit, setLimit] = useState(20)
-  const [myGames, setMyGames] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem(myGamesKey) || '[]') } catch { return [] } })
-  const [showMyGames, setShowMyGames] = useState(false)
+  const [requestTitle, setRequestTitle] = useState('')
+
+  useEffect(() => { hydrate(games) }, [games, hydrate])
+
   const game = slug ? games.find(item => item.slug === slug) : undefined
-  const updateSelection = (id: string) => setMyGames(current => { const next = current.includes(id) ? current.filter(x => x !== id) : [...current, id]; try { localStorage.setItem(myGamesKey, JSON.stringify(next)) } catch {} return next })
-  const selectedGames = games.filter(item => myGames.includes(item.id))
-  const publishedSeries = seriesList.filter(name => games.some(item => item.series === name))
-  const availableCategories = GAME_CATEGORIES.filter(name => games.some(item => (item.categories || []).includes(name)))
-  const totalPrice = selectedGames.reduce((sum, item) => sum + Number(item.selling_price_lkr || 0), 0)
-  const openMyGamesWhatsApp = () => {
-    const message = ['🎮 PC GAME INQUIRY', '', 'Hello Bishop Technologies!', '', 'I am interested in the following games.', '', ...selectedGames.map((item, index) => `${String(index + 1).padStart(2, '0')}. ${item.title} – Rs. ${Number(item.selling_price_lkr || 0).toLocaleString('en-LK')}`), '', `Total Games: ${selectedGames.length}`, `Total Installation Charge: Rs. ${totalPrice.toLocaleString('en-LK')}`, '', 'Please confirm availability and PC compatibility.'].join('\n')
-    window.open(gameRequestUrl(message), '_blank', 'noopener,noreferrer')
+
+  const seriesList = useMemo(
+    () => [...new Set(games.map(item => item.series).filter((value): value is string => Boolean(value)))].sort(),
+    [games],
+  )
+
+  const matching = useMemo(() => {
+    const filtered = games.filter(item =>
+      gameMatchesSearch(item, query)
+      && gameMatchesQuickFilter(item, quick)
+      && gameMatchesAdvancedFilters(item, advanced))
+    return sortGames(filtered, sort)
+  }, [games, query, quick, advanced, sort])
+
+  const activeFilterCount =
+    (advanced.ram && advanced.ram !== 'any' ? 1 : 0)
+    + (advanced.graphics && advanced.graphics !== 'any' ? 1 : 0)
+    + (advanced.storage ? 1 : 0)
+    + (advanced.yearFrom ? 1 : 0)
+    + (advanced.yearTo ? 1 : 0)
+    + (advanced.category ? 1 : 0)
+    + (advanced.series ? 1 : 0)
+
+  const clearFilters = () => {
+    setQuery('')
+    setQuick('all')
+    setSort('recent')
+    setAdvanced(DEFAULT_ADVANCED)
+    setLimit(20)
   }
-  const matching = useMemo(() => games.filter(item => gameMatchesSearch(item, query) && (category === 'All Games' || (item.categories || []).includes(category)) && (!series || item.series === series) && (price === 'any' || Number(item.selling_price_lkr) === Number(price)) && (year === 'any' || Number(item.release_year) === Number(year))).sort((a,b) => sort === 'recent' ? Date.parse(b.created_at || b.updated_at || '')-Date.parse(a.created_at || a.updated_at || '') : sort === 'newest' ? Number(b.release_year || 0)-Number(a.release_year||0) : sort === 'oldest' ? Number(a.release_year||0)-Number(b.release_year||0) : sort === 'low' ? Number(a.selling_price_lkr||0)-Number(b.selling_price_lkr||0) : sort === 'high' ? Number(b.selling_price_lkr||0)-Number(a.selling_price_lkr||0) : sort === 'az' ? a.title.localeCompare(b.title) : b.title.localeCompare(a.title)), [games, query, category, series, price, year, sort])
 
-  if (slug && !game) return <div className="wrap py-20 text-center"><p className="eyebrow">PC Games</p><h1 className="mt-3 text-3xl font-bold">This game isn’t available to view</h1><p className="mt-3 text-sm text-slate-body">It may be unpublished while its details or images are being verified.</p><button className="btn btn-primary mt-5" onClick={() => navigate('/store/games')}><ArrowLeft size={16}/>Back to games</button></div>
-  if (slug && game) return <GameDetail game={game} selected={myGames.includes(game.id)} onAdd={() => updateSelection(game.id)} />
+  const openRequest = (title?: string) => {
+    const value = title ?? query
+    setRequestTitle(value)
+    window.setTimeout(() => {
+      document.getElementById('request-game')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 60)
+  }
 
-  return <div className="wrap py-7 sm:py-11">
-    <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs text-muted"><button onClick={() => navigate('/')} className="hover:text-emerald-deep">Home</button><ChevronRight size={13}/><button onClick={() => navigate('/store')} className="hover:text-emerald-deep">Store</button><ChevronRight size={13}/><span className="font-semibold text-slate-900">PC Games</span></nav>
-    <section className="relative overflow-hidden rounded-[28px] bg-[#101d29] px-5 py-9 text-white sm:px-10 sm:py-12">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_78%_10%,rgba(30,195,132,.24),transparent_42%),linear-gradient(120deg,transparent_40%,rgba(19,40,53,.9))]"/><div className="relative max-w-3xl"><p className="text-xs font-bold uppercase tracking-[.23em] text-emerald-300">Bishop Technologies · PC games</p><h1 className="mt-3 text-3xl font-black tracking-tight sm:text-5xl">PC GAME COLLECTION</h1><p className="mt-3 max-w-xl text-sm leading-6 text-white/70 sm:text-base">From legendary classics to modern adventures. Discover your next favourite PC game.</p><div className="mt-5 flex flex-wrap gap-2"><span className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs"><b>CLASSIC</b><span className="ml-2 text-white/65">from Rs. 100</span></span><span className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs"><b>MODERN</b><span className="ml-2 text-white/65">from Rs. 250</span></span></div><p className="mt-3 text-[11px] text-white/50">Prices are installation service charges. Game licenses are not included.</p><div className="mt-5 flex flex-wrap gap-2"><a href="#all-games" className="btn btn-primary">Browse Games <ArrowRight size={15}/></a><a href="#categories" className="btn border border-white/20 bg-white/5 text-white hover:bg-white/10">View Categories</a><a href="#request-game" className="btn btn-whatsapp"><WhatsAppIcon size={16}/>Request a Game</a></div></div>
-    </section>
-    <div className="mt-6"><label htmlFor="game-search" className="sr-only">Search games, categories or collections</label><div className="relative"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" size={18}/><input id="game-search" value={query} onChange={e => { setQuery(e.target.value); setLimit(20) }} placeholder="Search games, categories or collections... (COD, NFS, BO2, MW2, FC6)" className="field w-full pl-11 pr-10"/><button aria-label="Clear search" onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted"><X size={16}/></button></div></div>
-    {publishedSeries.length > 0 && <section className="mt-9" aria-labelledby="series-heading"><div className="mb-4 flex items-end justify-between"><div><p className="eyebrow">Collections</p><h2 id="series-heading" className="mt-1 text-2xl font-bold">Browse by Series</h2></div><span className="text-xs text-muted">Published titles only</span></div><div className="grid gap-3 sm:grid-cols-3">{publishedSeries.map(name => { const count = games.filter(item => item.series === name).length; return <button key={name} onClick={() => { setSeries(current => current === name ? '' : name); document.getElementById('all-games')?.scrollIntoView({ behavior: 'smooth' }) }} className={`rounded-2xl border p-4 text-left transition ${series === name ? 'border-emerald-500 bg-emerald-50' : 'border-line bg-white hover:border-emerald-300'}`}><span className="text-[10px] font-bold uppercase tracking-wider text-emerald-deep">{name === 'Call of Duty' ? 'Shooting · PC' : name === 'Need for Speed' ? 'Racing · PC' : 'Adventure · PC'}</span><span className="mt-2 block text-lg font-bold">{name}</span><span className="mt-1 block text-xs text-muted">{count} published {count === 1 ? 'game' : 'games'} · View collection →</span></button> })}</div></section>}
-    <section id="categories" className="mt-9 scroll-mt-20"><h2 className="text-xl font-bold">Browse by Category</h2><div className="mt-3 flex gap-2 overflow-x-auto pb-2">{['All Games', ...availableCategories].map(item => <button key={item} onClick={() => setCategory(item)} className={`chip shrink-0 ${category === item ? 'chip-active' : ''}`}>{item}</button>)}</div></section>
-    <section id="all-games" className="mt-9 scroll-mt-20"><div className="flex flex-wrap items-end justify-between gap-3"><div><p className="eyebrow">Catalog</p><h2 className="mt-1 text-2xl font-bold">All PC Games</h2><p className="mt-1 text-sm text-slate-body">{matching.length} matching {matching.length === 1 ? 'game' : 'games'}</p></div><div className="flex flex-wrap gap-2"><label className="sr-only" htmlFor="game-price">Price</label><select id="game-price" value={price} onChange={e => setPrice(e.target.value)} className="field min-h-10 py-2 text-sm"><option value="any">Any price</option><option value="100">Rs. 100 games</option><option value="250">Rs. 250 games</option></select><label className="sr-only" htmlFor="game-year">Release year</label><select id="game-year" value={year} onChange={e => setYear(e.target.value)} className="field min-h-10 py-2 text-sm"><option value="any">Any year</option>{Array.from(new Set(games.map(item => item.release_year).filter(Boolean))).sort((a,b)=>Number(b)-Number(a)).map(item=><option key={item} value={item as number}>{item}</option>)}</select><label className="sr-only" htmlFor="game-sort">Sort games</label><select id="game-sort" value={sort} onChange={e => setSort(e.target.value)} className="field min-h-10 py-2 text-sm"><option value="recent">Recently added</option><option value="newest">Newest release</option><option value="oldest">Oldest release</option><option value="low">Price low to high</option><option value="high">Price high to low</option><option value="az">Alphabetical A–Z</option><option value="za">Alphabetical Z–A</option></select><button className="btn btn-quiet btn-sm" onClick={() => { setQuery(''); setCategory('All Games'); setSeries(''); setPrice('any'); setYear('any'); setSort('recent') }}><SlidersHorizontal size={14}/>Clear filters</button></div></div>
-      {matching.length ? <><div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">{matching.slice(0, limit).map(item => <GameCard key={item.id} game={item} selected={myGames.includes(item.id)} onAdd={() => updateSelection(item.id)}/>)}</div>{matching.length > limit && <div className="mt-6 text-center"><button className="btn btn-quiet" onClick={() => setLimit(limit + 20)}>Load more games <ArrowRight size={15}/></button></div>}</> : <div className="mt-5 rounded-2xl border border-dashed border-line-strong bg-mist/70 px-5 py-8 text-center"><Gamepad2 className="mx-auto text-emerald-deep"/><h3 className="mt-3 text-lg font-bold">{query ? `We couldn’t find “${query}” in our collection.` : 'No games match these filters.'}</h3><p className="mt-1 text-sm text-slate-body">{query ? 'Looking for this game? Request it and we’ll check availability.' : 'Try clearing the filters or browse all games.'}</p><div className="mt-4 flex justify-center gap-2"><a href="#request-game" className="btn btn-whatsapp" onClick={() => window.dispatchEvent(new CustomEvent('bishop-open-game-request', { detail: query }))}><WhatsAppIcon size={16}/>Request {query || 'a game'}</a><button className="btn btn-quiet" onClick={() => { setQuery(''); setCategory('All Games'); setSeries(''); setPrice('any'); setYear('any') }}>Browse all games</button></div></div>}
-    </section>
-    <div className="mt-10"><GameRequest initialTitle={query}/></div>
-    <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-mist px-5 py-5 sm:flex-row sm:items-center"><div><h2 className="font-bold">Need help checking PC compatibility?</h2><p className="mt-1 text-sm text-slate-body">Share your PC or laptop specifications and our team can help you check.</p></div><a className="btn btn-quiet" href={gameRequestUrl('Hello Bishop Technologies, I would like help checking PC compatibility for a game.')} target="_blank" rel="noreferrer"><WhatsAppIcon size={16}/>Ask for compatibility help</a></div>
-    {selectedGames.length > 0 && <button className="fixed bottom-20 right-4 z-30 flex items-center gap-2 rounded-full bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-xl md:bottom-6" onClick={() => setShowMyGames(true)}><Heart size={16}/>My Games ({selectedGames.length}) · Rs. {totalPrice}</button>}
-    {showMyGames && <div className="fixed inset-0 z-[80] grid place-items-center bg-black/55 p-3" role="dialog" aria-modal="true" aria-labelledby="my-games-heading"><div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl"><div className="flex items-start justify-between"><div><p className="eyebrow">Selection</p><h2 id="my-games-heading" className="mt-1 text-2xl font-bold">My Games</h2></div><button onClick={() => setShowMyGames(false)} aria-label="Close"><X/></button></div><ol className="mt-5 space-y-2">{selectedGames.map((item,index)=><li key={item.id} className="flex items-center justify-between gap-3 rounded-xl bg-mist p-3 text-sm"><span>{index+1}. {item.title}</span><span className="flex items-center gap-3 font-bold">{gamePriceLabel(item.selling_price_lkr)}<button onClick={() => updateSelection(item.id)} aria-label={`Remove ${item.title}`}><X size={15}/></button></span></li>)}</ol><p className="mt-4 font-bold">Total Games: {selectedGames.length} · Installation charge: Rs. {totalPrice.toLocaleString('en-LK')}</p><div className="mt-4 flex gap-2"><button className="btn btn-whatsapp" onClick={openMyGamesWhatsApp}><WhatsAppIcon size={16}/>Continue via WhatsApp</button><button className="btn btn-quiet" onClick={() => { setMyGames([]); localStorage.removeItem(myGamesKey) }}>Clear all</button></div><p className="mt-3 text-xs text-muted">WhatsApp opens a prepared draft. Please review and press Send to contact us.</p></div></div>}
-  </div>
-}
+  const exploreSeries = (series: string) => {
+    setAdvanced(current => ({ ...current, series: current.series === series ? null : series }))
+    setLimit(20)
+    window.setTimeout(() => document.getElementById('all-games')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
 
-function GameDetail({ game, selected, onAdd }: { game: CatalogGame; selected: boolean; onAdd: () => void }) {
-  const { navigate } = useApp()
-  const images = [game.cover_url, ...(game.screenshot_urls || [])].filter((item): item is string => Boolean(item))
-  const [active, setActive] = useState(0)
-  const requirements = [['Operating System', 'operating_system'], ['Processor', 'processor'], ['RAM', 'memory'], ['Graphics', 'graphics'], ['DirectX', 'directx'], ['Storage', 'storage']]
-  return <div className="wrap py-8"><button onClick={() => navigate('/store/games')} className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-emerald-deep"><ArrowLeft size={16}/>Back to PC Games</button><div className="grid gap-8 lg:grid-cols-[1.02fr_1fr]"><div><div className="overflow-hidden rounded-3xl bg-[#111d28]">{images[active] ? <img className="aspect-[4/3] w-full object-contain" src={images[active]} alt={`${game.title} ${active ? `gallery image ${active}` : 'cover'}`} /> : <div className="grid aspect-[4/3] place-items-center text-white/60"><Gamepad2 size={42}/></div>}</div>{images.length > 1 && <div className="mt-3 grid grid-cols-4 gap-2">{images.map((image,index)=><button key={image} onClick={() => setActive(index)} className={`overflow-hidden rounded-xl border-2 ${active===index?'border-emerald-500':'border-transparent'}`}><img src={image} alt={`${game.title} thumbnail ${index+1}`} loading="lazy" className="aspect-[4/3] w-full object-cover"/></button>)}</div>}</div><div><p className="eyebrow">{game.series || 'PC Game'} · {game.release_year || 'Release year unverified'}</p><h1 className="mt-2 text-3xl font-black sm:text-4xl">{game.title}</h1><p className="mt-3 text-sm text-slate-body">{(game.categories || []).join(' · ') || 'Category not verified'} · {game.platform}</p><p className="mt-4 text-2xl font-extrabold text-emerald-deep">{gamePriceLabel(game.selling_price_lkr)}</p><p className="mt-1 text-xs text-muted">Installation service only. Game license is not included.</p><div className="mt-4 rounded-xl bg-mist p-3 text-sm">{availability(game)}</div><p className="mt-5 text-sm leading-6 text-slate-body">{game.description || 'Description not verified.'}</p><div className="mt-5 flex flex-wrap gap-2"><button className="btn btn-primary" onClick={onAdd}>{selected ? <Check size={16}/> : <Heart size={16}/>} {selected ? 'Added to My Games' : 'Add to My Games'}</button><a className="btn btn-whatsapp" href={gameRequestUrl(`Hello Bishop Technologies, please confirm availability and PC compatibility for ${game.title}. Installation service price: ${gamePriceLabel(game.selling_price_lkr)}.`)} target="_blank" rel="noreferrer"><WhatsAppIcon size={16}/>Inquire via WhatsApp</a><button className="btn btn-quiet" onClick={() => { void navigator.share?.({ title: game.title, url: location.href }) }}><Share2 size={15}/>Share</button></div><h2 className="mt-8 text-lg font-bold">System requirements</h2><p className="mt-1 text-xs text-muted">Unavailable specifications are shown as not verified.</p><div className="mt-3 grid gap-4 sm:grid-cols-2">{[['Minimum',game.minimum_requirements||{}],['Recommended',game.recommended_requirements||{}]].map(([label,info])=><div key={String(label)} className="rounded-2xl border border-line p-4"><h3 className="font-bold">{String(label)}</h3><dl className="mt-3 space-y-2 text-xs">{requirements.map(([title,key])=><div key={key} className="flex justify-between gap-2"><dt className="text-muted">{title}</dt><dd className="text-right font-medium">{String((info as Record<string,string>)[key]||'Not verified')}</dd></div>)}</dl></div>)}</div></div></div></div>
+  const related = useMemo(() => {
+    if (!game) return []
+    const pool = games.filter(item => item.slug !== game.slug)
+    const sameSeries = pool.filter(item => item.series && item.series === game.series)
+    const sameCategory = pool.filter(item => !sameSeries.includes(item) && (item.categories || []).some(category => (game.categories || []).includes(category)))
+    return [...sameSeries, ...sameCategory].slice(0, 4)
+  }, [game, games])
+
+  /* ------------------------------ detail view ----------------------------- */
+  if (slug && game) return (
+    <div className="wrap py-6 sm:py-9">
+      <GameDetail game={game} related={related} />
+      <div className="mt-8"><GamePackDock /></div>
+    </div>
+  )
+
+  if (slug && !game) {
+    return (
+      <div className="wrap py-10">
+        {loading ? <CatalogLoading count={8} /> : (
+          <div className="rounded-[22px] border border-line bg-white px-5 py-14 text-center">
+            <Gamepad2 size={30} className="mx-auto text-emerald-deep" />
+            <h1 className="mt-3 text-xl font-bold">{t('games.notAvailable')}</h1>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-body">
+              {gamesError || t('games.unpublished')}
+            </p>
+            <button className="btn btn-primary mt-5" onClick={() => navigate('/store/games')}>{t('games.browseAll')}</button>
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  /* ------------------------------- list view ----------------------------- */
+  const showDisconnected = Boolean(gamesError) || (Boolean(error) && !loading && games.length === 0)
+  const showEmpty = !loading && !showDisconnected && games.length === 0
+
+  return (
+    <div className="wrap py-6 sm:py-9">
+      <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted">
+        <button onClick={() => navigate('/')} className="hover:text-emerald-deep">Home</button>
+        <ChevronRight size={13} />
+        <button onClick={() => navigate('/store')} className="hover:text-emerald-deep">Store</button>
+        <ChevronRight size={13} />
+        <span className="font-semibold text-slate-900">{t('games.breadcrumb')}</span>
+      </nav>
+
+      <GameHero onRequest={openRequest} gamesCount={games.length} />
+
+      {gamesSource === 'preview' && (
+        <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11.5px] font-semibold text-amber-900">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          {t('games.preview', { n: games.length })}
+        </p>
+      )}
+
+      <div className="mt-5">
+        <FilterBar
+          query={query} onQuery={(value) => { setQuery(value); setLimit(20) }}
+          quick={quick} onQuick={(value) => { setQuick(value); setLimit(20) }}
+          sort={sort} onSort={setSort}
+          advanced={advanced} onAdvanced={(value) => { setAdvanced(value); setLimit(20) }}
+          seriesList={seriesList}
+          activeCount={activeFilterCount}
+          onClear={clearFilters}
+        />
+      </div>
+
+      <div className="mt-6">
+        <CollectionCards games={games} active={advanced.series || ''} onExplore={exploreSeries} />
+      </div>
+
+      <section id="all-games" className="mt-8 scroll-mt-24" aria-labelledby="catalog-heading">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">{t('games.catalog')}</p>
+            <h2 id="catalog-heading" className="mt-1 text-2xl font-bold">{t('games.allTitles')}</h2>
+            <p className="mt-1 text-sm text-slate-body">
+              {loading ? t('games.loading') : `${matching.length} ${matching.length === 1 ? 'title' : 'titles'}${matching.length !== games.length ? ` of ${games.length}` : ''}`}
+              {activeFilterCount > 0 && <span className="text-muted"> · {activeFilterCount} filter{activeFilterCount > 1 ? 's' : ''} active</span>}
+            </p>
+          </div>
+          <p className="max-w-xs text-[11.5px] leading-4 text-muted">
+            {t('games.installOnly')}
+          </p>
+        </div>
+
+        {loading && games.length === 0 ? (
+          <CatalogLoading />
+        ) : showDisconnected ? (
+          <CatalogDisconnected message={gamesError || error || 'The catalog service did not respond.'} onRetry={() => void refresh()} />
+        ) : showEmpty ? (
+          <CatalogEmpty onRequest={openRequest} isPreview={gamesSource === 'preview'} />
+        ) : matching.length === 0 ? (
+          <CatalogNoResults query={query} onClear={clearFilters} onRequest={openRequest} />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              {matching.slice(0, limit).map(item => <GameCard key={item.slug} game={item} />)}
+              {loading && matching.length === 0 && Array.from({ length: 5 }).map((_, index) => <GameCardSkeleton key={index} />)}
+            </div>
+            {matching.length > limit && (
+              <div className="mt-6 text-center">
+                <button type="button" className="btn btn-quiet" onClick={() => setLimit(value => value + 20)}>
+                  Load more games ({matching.length - limit} remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {!showDisconnected && (
+        <div className="mt-8 grid gap-5">
+          <BudgetFinder games={games} onOpenGame={(target) => navigate(`/store/games/${target}`)} />
+          <PcCheck games={games} onOpenGame={(target) => navigate(`/store/games/${target}`)} />
+        </div>
+      )}
+
+      <div id="request-game" className="mt-8 scroll-mt-24">
+        <RequestCenter initialKind="game" initialTitle={requestTitle} />
+      </div>
+
+      <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-mist px-5 py-5 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="font-bold">{t('games.compatibility')}</h2>
+          <p className="mt-1 text-sm text-slate-body">{t('games.compatibilityLead')}</p>
+        </div>
+        <a className="btn btn-whatsapp" href={waGameLink('Hello Bishop Technologies, I would like help checking PC compatibility for a game.')} target="_blank" rel="noreferrer">
+          <MessageCircle size={16} /> Ask for compatibility help
+        </a>
+      </div>
+
+      <GamePackDock />
+    </div>
+  )
 }

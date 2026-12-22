@@ -1,0 +1,173 @@
+{
+  "call-of-duty-2003": {
+    "cover": "games/call-of-duty-2003/cover.webp",
+    "thumb": "games/call-of-duty-2003/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-2003/screenshot-1.webp",
+      "games/call-of-duty-2003/screenshot-2.webp",
+      "games/call-of-duty-2003/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-2-2005": {
+    "cover": "games/call-of-duty-2-2005/cover.webp",
+    "thumb": "games/call-of-duty-2-2005/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-2-2005/screenshot-1.webp",
+      "games/call-of-duty-2-2005/screenshot-2.webp",
+      "games/call-of-duty-2-2005/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-4-modern-warfare-2007": {
+    "cover": "games/call-of-duty-4-modern-warfare-2007/cover.webp",
+    "thumb": "games/call-of-duty-4-modern-warfare-2007/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-4-modern-warfare-2007/screenshot-1.webp",
+      "games/call-of-duty-4-modern-warfare-2007/screenshot-2.webp",
+      "games/call-of-duty-4-modern-warfare-2007/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-world-at-war-2008": {
+    "cover": "games/call-of-duty-world-at-war-2008/cover.webp",
+    "thumb": "games/call-of-duty-world-at-war-2008/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-world-at-war-2008/screenshot-1.webp",
+      "games/call-of-duty-world-at-war-2008/screenshot-2.webp",
+      "games/call-of-duty-world-at-war-2008/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-modern-warfare-2-2009": {
+    "cover": "games/call-of-duty-modern-warfare-2-2009/cover.webp",
+    "thumb": "games/call-of-duty-modern-warfare-2-2009/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-modern-warfare-2-2009/screenshot-1.webp",
+      "games/call-of-duty-modern-warfare-2-2009/screenshot-2.webp",
+      "games/call-of-duty-modern-warfare-2-2009/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-black-ops-2010": {
+    "cover": "games/call-of-duty-black-ops-2010/cover.webp",
+    "thumb": "games/call-of-duty-black-ops-2010/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-black-ops-2010/screenshot-1.webp",
+      "games/call-of-duty-black-ops-2010/screenshot-2.webp",
+      "games/call-of-duty-black-ops-2010/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-modern-warfare-3-2011": {
+    "cover": "games/call-of-duty-modern-warfare-3-2011/cover.webp",
+    "thumb": "games/call-of-duty-modern-warfare-3-2011/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-modern-warfare-3-2011/screenshot-1.webp",
+      "games/call-of-duty-modern-warfare-3-2011/screenshot-2.webp",
+      "games/call-of-duty-modern-warfare-3-2011/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-black-ops-ii-2012": {
+    "cover": "games/call-of-duty-black-ops-ii-2012/cover.webp",
+    "thumb": "games/call-of-duty-black-ops-ii-2012/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-black-ops-ii-2012/screenshot-1.webp",
+      "games/call-of-duty-black-ops-ii-2012/screenshot-2.webp",
+      "games/call-of-duty-black-ops-ii-2012/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-ghosts-2013": {
+    "cover": "games/call-of-duty-ghosts-2013/cover.webp",
+    "thumb": "games/call-of-duty-ghosts-2013/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-ghosts-2013/screenshot-1.webp",
+      "games/call-of-duty-ghosts-2013/screenshot-2.webp",
+      "games/call-of-duty-ghosts-2013/screenshot-3.webp"
+    ]
+  },
+  "call-of-duty-advanced-warfare-2014": {
+    "cover": "games/call-of-duty-advanced-warfare-2014/cover.webp",
+    "thumb": "games/call-of-duty-advanced-warfare-2014/cover-thumb.webp",
+    "screenshots": [
+      "games/call-of-duty-advanced-warfare-2014/screenshot-1.webp",
+      "games/call-of-duty-advanced-warfare-2014/screenshot-2.webp",
+      "games/call-of-duty-advanced-warfare-2014/screenshot-3.webp"
+    ]
+  },
+  "need-for-speed-underground-2003": {
+    "cover": "games/need-for-speed-underground-2003/cover.webp",
+    "thumb": "games/need-for-speed-underground-2003/cover-thumb.webp",
+    "screenshots": [
+      "games/need-for-speed-underground-2003/screenshot-1.webp",
+      "games/need-for-speed-underground-2003/screenshot-2.webp",
+      "games/need-for-speed-underground-2003/screenshot-3.webp"
+    ]
+  },
+  "need-for-speed-underground-2-2004": {
+    "cover": "games/need-for-speed-underground-2-2004/cover.webp",
+    "thumb": "games/need-for-speed-underground-2-2004/cover-thumb.webp",
+    "screenshots": [
+      "games/need-for-speed-underground-2-2004/screenshot-1.webp",
+      "games/need-for-speed-underground-2-2004/screenshot-2.webp",
+      "games/need-for-speed-underground-2-2004/screenshot-3.webp"
+    ]
+  },
+  "need-for-speed-prostreet-2007": {
+    "cover": "games/need-for-speed-prostreet-2007/cover.webp",
+    "thumb": "games/need-for-speed-prostreet-2007/cover-thumb.webp",
+    "screenshots": [
+      "games/need-for-speed-prostreet-2007/screenshot-1.webp",
+      "games/need-for-speed-prostreet-2007/screenshot-2.webp",
+      "games/need-for-speed-prostreet-2007/screenshot-3.webp"
+    ]
+  },
+  "need-for-speed-undercover-2008": {
+    "cover": "games/need-for-speed-undercover-2008/cover.webp",
+    "thumb": "games/need-for-speed-undercover-2008/cover-thumb.webp",
+    "screenshots": [
+      "games/need-for-speed-undercover-2008/screenshot-1.webp",
+      "games/need-for-speed-undercover-2008/screenshot-2.webp",
+      "games/need-for-speed-undercover-2008/screenshot-3.webp"
+    ]
+  },
+  "need-for-speed-shift-2009": {
+    "cover": "games/need-for-speed-shift-2009/cover.webp",
+    "thumb": "games/need-for-speed-shift-2009/cover-thumb.webp",
+    "screenshots": [
+      "games/need-for-speed-shift-2009/screenshot-1.webp",
+      "games/need-for-speed-shift-2009/screenshot-2.webp",
+      "games/need-for-speed-shift-2009/screenshot-3.webp"
+    ]
+  },
+  "shift-2-unleashed-2011": {
+    "cover": "games/shift-2-unleashed-2011/cover.webp",
+    "thumb": "games/shift-2-unleashed-2011/cover-thumb.webp",
+    "screenshots": [
+      "games/shift-2-unleashed-2011/screenshot-1.webp",
+      "games/shift-2-unleashed-2011/screenshot-2.webp",
+      "games/shift-2-unleashed-2011/screenshot-3.webp"
+    ]
+  },
+  "need-for-speed-rivals-2013": {
+    "cover": "games/need-for-speed-rivals-2013/cover.webp",
+    "thumb": "games/need-for-speed-rivals-2013/cover-thumb.webp",
+    "screenshots": [
+      "games/need-for-speed-rivals-2013/screenshot-1.webp",
+      "games/need-for-speed-rivals-2013/screenshot-2.webp",
+      "games/need-for-speed-rivals-2013/screenshot-3.webp"
+    ]
+  },
+  "need-for-speed-unbound-2022": {
+    "cover": "games/need-for-speed-unbound-2022/cover.webp",
+    "thumb": "games/need-for-speed-unbound-2022/cover-thumb.webp",
+    "screenshots": [
+      "games/need-for-speed-unbound-2022/screenshot-1.webp",
+      "games/need-for-speed-unbound-2022/screenshot-2.webp",
+      "games/need-for-speed-unbound-2022/screenshot-3.webp"
+    ]
+  },
+  "far-cry-6-2021": {
+    "cover": "games/far-cry-6-2021/cover.webp",
+    "thumb": "games/far-cry-6-2021/cover-thumb.webp",
+    "screenshots": [
+      "games/far-cry-6-2021/screenshot-1.webp",
+      "games/far-cry-6-2021/screenshot-2.webp",
+      "games/far-cry-6-2021/screenshot-3.webp"
+    ]
+  }
+}

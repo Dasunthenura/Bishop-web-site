@@ -8,6 +8,7 @@ export type SiteSnapshot = {
   projects: Project[]
   demo: boolean
   games?: CatalogGame[]
+  gamesError?: string | null
   pulse?: Pulse | null
 }
 
@@ -94,6 +95,30 @@ export const cloudAdminUpdateProduct = (token: string, id: string, input: CloudP
   staffApi<CloudProductRecord>(token, '/admin/products/' + encodeURIComponent(id), 'PUT', input)
 export const cloudAdminArchiveProduct = (token: string, id: string) =>
   staffApi<Record<string, never>>(token, '/admin/products/' + encodeURIComponent(id), 'DELETE')
+
+/* ------------------------- Staff game catalog (cloud) ---------------------- */
+
+export type AdminGameCover = { storage_path: string; rights_verified: boolean }
+
+export const cloudAdminListGames = (token: string) =>
+  staffApi<{ games: CatalogGame[]; covers: Record<string, AdminGameCover> }>(token, '/admin/games')
+
+export const cloudAdminCreateGame = (token: string, input: Record<string, unknown>) =>
+  staffApi<CatalogGame>(token, '/admin/games', 'POST', input)
+
+export const cloudAdminUpdateGame = (token: string, id: string, input: Record<string, unknown>) =>
+  staffApi<CatalogGame>(token, '/admin/games/' + encodeURIComponent(id), 'PUT', input)
+
+export const cloudAdminArchiveGame = (token: string, id: string) =>
+  staffApi<Record<string, never>>(token, '/admin/games/' + encodeURIComponent(id), 'DELETE')
+
+export type GameImportResult = {
+  imported: { slug: string; id: string; action: 'created' | 'updated' }[]
+  skipped: { slug: string; error: string }[]
+}
+
+export const cloudAdminImportGames = (token: string, games: unknown[]) =>
+  staffApi<GameImportResult>(token, '/admin/games/import', 'POST', { games })
 
 export function pulseFromJobs(jobs: TrackingTicket[]): Pulse {
   const weekAgo = Date.now() - 7 * 86_400_000

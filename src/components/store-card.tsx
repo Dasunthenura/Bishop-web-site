@@ -38,8 +38,8 @@ export function StockBadge({ product, compact = false }: { product: Product; com
 }
 
 export function ProductThumb({ product, className = '' }: { product: Product; className?: string }) {
+  const { t } = useApp()
   const [from, to] = swatchFor(product.sku || product.name)
-  const initials = (product.brand || product.name).replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase() || 'BT'
   if (product.image_url) {
     return (
       <div className={`overflow-hidden bg-white ${className}`}>
@@ -58,13 +58,12 @@ export function ProductThumb({ product, className = '' }: { product: Product; cl
       style={{ background: `linear-gradient(140deg, ${from}, ${to})` }}
       aria-hidden="true"
     >
-      <div className="absolute inset-0 circuit-light opacity-30" />
+      <div className="absolute inset-0 circuit-light opacity-20" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,255,255,.16),transparent_60%)]" />
-      <span className="relative flex flex-col items-center gap-1 text-[22px] tracking-[0.16em] text-white/55" style={{ fontWeight: 800 }}>
-        {initials}
-        <small className="text-[9px] tracking-normal text-white/65">Photo coming soon</small>
+      <span className="relative flex flex-col items-center gap-2 text-white/75">
+        <Package size={28} strokeWidth={1.4} />
+        <small className="text-[10px] tracking-normal">{t('store.photoUnavailable')}</small>
       </span>
-      <Package className="absolute bottom-2.5 right-2.5 text-white/20" size={14} />
     </div>
   )
 }
