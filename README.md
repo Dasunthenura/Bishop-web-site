@@ -35,6 +35,8 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 ```
 
+This applies every file in `supabase/migrations/` in order. Existing projects must also run `20261222000100_lock_public_views.sql`, which makes the public catalog views read-only.
+
 Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in local `.env` and the frontend hosting environment. The browser anon/publishable key is intended to be public; never use a service-role/secret key in `VITE_*`. Configure Supabase Auth with public signups disabled. Create the first user from Supabase Dashboard → Authentication → Users, then promote only that user's UUID using the SQL editor:
 
 ```sql

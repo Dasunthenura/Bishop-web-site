@@ -22,6 +22,11 @@ export type CatalogGame = {
   categories?: string[]
   price_tier?: 'classic' | 'modern' | 'custom' | null
   is_featured?: boolean
+  is_published?: boolean
+  is_archived?: boolean
+  license_verified?: boolean
+  requirements_verified?: boolean
+  verification_status?: 'pending_verification' | 'verified' | string
   created_at?: string
   updated_at?: string
 }
@@ -45,7 +50,7 @@ function publicImageUrl(bucket: string, path: string | null | undefined) {
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
-export async function fetchSupabaseCatalog(): Promise<{ products: Product[]; games: CatalogGame[] }> {
+export async function fetchSupabaseCatalog(): Promise<{ products: Product[]; games: CatalogGame[]; gamesError: string | null }> {
   if (!supabase) throw new Error('Supabase is not configured.')
   const [productsResult, imagesResult, gamesResult, gameImagesResult] = await Promise.all([
     supabase.from('public_catalog').select('*').order('updated_at', { ascending: false }),
@@ -53,7 +58,13 @@ export async function fetchSupabaseCatalog(): Promise<{ products: Product[]; gam
     supabase.from('public_games').select('*').order('title'),
     supabase.from('public_game_images').select('game_id,storage_path,image_kind,sort_order').order('sort_order'),
   ])
-  for (const result of [productsResult, imagesResult, gamesResult, gameImagesResult]) if (result.error) throw result.error
+  // Products are the core of the Store: their failure is fatal. A games failure
+  // is reported separately so the UI can say "database unreachable" instead of
+  // pretending the collection is empty.
+  for (const result of [productsResult, imagesResult]) if (result.error) throw result.error
+  const gamesError = gamesResult.error || gameImagesResult.error
+    ? 'The PC games catalog could not be read from the database right now. This is a connection problem, not an empty collection.'
+    : null
   const imagesByProduct = new Map<string, { path: string; alt: string }>()
   const allImagesByProduct = new Map<string, string[]>()
   for (const image of imagesResult.data ?? []) {
@@ -90,7 +101,7 @@ export async function fetchSupabaseCatalog(): Promise<{ products: Product[]; gam
     cover_url: publicImageUrl('game-covers', gameCovers.get(row.id)),
     screenshot_urls:screenshots.get(row.id)||[],
   })) as CatalogGame[]
-  return { products, games }
+  return { products, games, gamesError }
 }
 
 export async function adminRoleForUser(userId: string) {
@@ -100,7 +111,7 @@ export async function adminRoleForUser(userId: string) {
   return data?.role === 'admin'
 }
 
-export type CloudSnapshot = { tickets: TrackingTicket[]; products: Product[]; games: CatalogGame[]; projects: Project[]; pulse: Pulse; demo: false }
+export type CloudSnapshot = { tickets: TrackingTicket[]; products: Product[]; games: CatalogGame[]; gamesError?: string | null; projects: Project[]; pulse: Pulse; demo: false }
 
 function mapBoardRow(row: any): TrackingTicket {
   const kind = row.kind === 'repair' ? 'repair' : 'project'
@@ -182,14 +193,17 @@ export async function cloudAdminList<T = any>(table: string, order = 'updated_at
   return (data || []) as T[]
 }
 
+/** The code matched nothing: unknown, not public, or the database rate limit was reached. */
+export class TrackingNotFoundError extends Error {}
+
 export async function cloudTrackingLookup(reference: string): Promise<PrivateTrackingTicket> {
   if (!supabase) throw new Error('Supabase is not configured.')
   const code = normaliseTrackingRef(reference)
   const functionName = code.startsWith('BT-') ? 'track_repair' : code.startsWith('SW-') ? 'track_software_project' : ''
-  if (!functionName) throw new Error('Enter a valid repair (BT-) or software project (SW-) tracking code.')
+  if (!functionName) throw new TrackingNotFoundError('Enter a valid repair (BT-) or software project (SW-) tracking code.')
   const { data, error } = await supabase.rpc(functionName, { p_code: code })
   if (error) throw error
-  if (!data) throw new Error('Tracking code not found, or too many lookups. Check the code and try again shortly.')
+  if (!data) throw new TrackingNotFoundError('Tracking code not found, or too many lookups. Check the code and try again shortly.')
   const raw = data as any
   const kind = raw.kind === 'repair' ? 'repair' : 'project'
   const ticket: PrivateTrackingTicket = {

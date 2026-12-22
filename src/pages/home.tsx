@@ -30,7 +30,7 @@ import { PublicServiceRow } from '../components/service-board'
 /* --------------------------------- hero -------------------------------- */
 
 function Hero() {
-  const { t, navigate, lang } = useApp()
+  const { t, navigate, lang, projects } = useApp()
   return (
     <section className="relative overflow-hidden bg-white">
       <div className="pointer-events-none absolute inset-0 circuit circuit-fade opacity-[0.85]" aria-hidden="true" />
@@ -79,11 +79,11 @@ function Hero() {
               className="mt-6 flex animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both] flex-col gap-2.5 sm:flex-row sm:items-center"
               style={{ animationDelay: '250ms' }}
             >
-              <button type="button" onClick={() => navigate('/software', { hash: 'work' })} className="btn btn-primary group">
-                {t('hero.workCta')}
+              <button type="button" onClick={() => (projects.length ? navigate('/software', { hash: 'work' }) : navigate('/store'))} className="btn btn-primary group">
+                {projects.length ? t('hero.workCta') : t('hero.storeCta')}
                 <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
               </button>
-              <a href={waLink(t('cta.button'))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
+              <a href={waLink(t('cta.message'))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                 <WhatsAppIcon size={16} />
                 {t('hero.ctaSecondary')}
               </a>
@@ -324,7 +324,9 @@ function TrackingBand() {
 /* ------------------------ the store, as one big door ------------------------ */
 
 function StoreBanner() {
-  const { t, navigate } = useApp()
+  const { t, navigate, products } = useApp()
+  // "Now in stock" is only true once there are published products.
+  if (!products.length) return null
   return (
     <section className="bg-white py-6 sm:py-12">
       <div className="wrap">
@@ -414,7 +416,7 @@ function Why() {
 /* --------------------------- featured picks ---------------------------- */
 
 function FeaturedPicks() {
-  const { t, products, navigate } = useApp()
+  const { t, lang, products, navigate } = useApp()
   const rail = useRef<HTMLDivElement>(null)
   const picks = useMemo(() => [...products].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 8), [products])
 
@@ -423,6 +425,8 @@ function FeaturedPicks() {
     if (!el) return
     el.scrollBy({ left: dir * Math.min(el.clientWidth * 0.8, 340), behavior: 'smooth' })
   }
+
+  if (!picks.length) return null
 
   return (
     <section className="bg-mist/60 py-14 sm:py-16">
@@ -433,10 +437,10 @@ function FeaturedPicks() {
           lead={t('picks.lead')}
           action={
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => scrollBy(-1)} className="btn btn-ghost btn-icon hidden sm:grid" aria-label="Previous">
+              <button type="button" onClick={() => scrollBy(-1)} className="btn btn-ghost btn-icon hidden sm:grid" aria-label={lang === 'si' ? 'පෙර' : 'Previous'}>
                 <ChevronLeft size={17} />
               </button>
-              <button type="button" onClick={() => scrollBy(1)} className="btn btn-ghost btn-icon hidden sm:grid" aria-label="Next">
+              <button type="button" onClick={() => scrollBy(1)} className="btn btn-ghost btn-icon hidden sm:grid" aria-label={lang === 'si' ? 'මීළඟ' : 'Next'}>
                 <ChevronRight size={17} />
               </button>
               <button type="button" onClick={() => navigate('/store')} className="btn btn-quiet btn-sm">
@@ -469,6 +473,8 @@ function SoftwarePreview() {
   const { t, projects, navigate } = useApp()
   const pick = useLocalised()
   const shown = projects.slice(0, 3)
+
+  if (!shown.length) return null
 
   return (
     <section className="bg-white py-14 sm:py-20">
@@ -539,7 +545,7 @@ export function WhatsAppBand() {
               className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(16,185,129,.3),transparent_65%)] blur-2xl"
               aria-hidden="true"
             />
-            <div className="relative grid items-center gap-6 sm:grid-cols-[1.5fr_auto]">
+            <div className="relative grid grid-cols-[minmax(0,1fr)] items-center gap-6 sm:grid-cols-[1.5fr_auto]">
               <div>
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[10.5px] text-white/70" style={{ fontWeight: 620 }}>
                   <WhatsAppIcon size={12} />
@@ -549,8 +555,8 @@ export function WhatsAppBand() {
                 <p className="mt-2.5 max-w-[460px] text-[13px] leading-relaxed text-white/60 sm:text-[14px]">{t('cta.body')}</p>
               </div>
               <div className="flex flex-col gap-2.5">
-                <a href={waLink(t('cta.button'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-lg">
-                  <WhatsAppIcon size={18} />
+                <a href={waLink(t('cta.message'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-lg whitespace-normal text-center">
+                  <WhatsAppIcon size={18} className="shrink-0" />
                   {t('cta.button')}
                 </a>
                 <a href={`tel:${site.hotline.number}`} className="btn btn-lg border-white/15 bg-white/[0.07] text-white hover:bg-white/[0.12]">

@@ -1,67 +1,35 @@
-import { DatabaseSync } from 'node:sqlite'
-import { existsSync, mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { readFile } from 'node:fs/promises'
 
-const file = resolve(process.env.BISHOP_DB_PATH || 'data/bishop.sqlite')
-const seed = (await import('./fixtures/game-catalog-seed.json', { with: { type: 'json' } })).default
-if (seed.length !== 20 || new Set(seed.map(item => item.sku)).size !== seed.length) throw new Error('Expected 20 unique initial game SKUs.')
-if (file !== ':memory:') mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
-const existed = file !== ':memory:' && existsSync(file)
-const db = new DatabaseSync(file)
-if (existed) {
-  db.exec('PRAGMA wal_checkpoint(FULL)')
-  const backup = file + '.before-games-' + new Date().toISOString().replaceAll(':', '-') + '.bak'
-  db.exec(`VACUUM INTO '${backup.replaceAll("'", "''")}'`)
-  console.log('Database backup: ' + backup)
+// The existing isolated SQLite review harness sets BISHOP_DB_PATH explicitly.
+// Keep that dev-only workflow working without using its unrelated fixture as the curated Supabase inventory.
+if (process.env.BISHOP_DB_PATH) {
+  await import('./import-games-legacy-review.mjs')
+} else {
+const inventory = JSON.parse(await readFile(new URL('./fixtures/bishop-pc-games.json', import.meta.url), 'utf8'))
+const assertInventory = () => {
+  if (inventory.length !== 19 || new Set(inventory.map(game => game.slug)).size !== 19) throw new Error('Expected exactly 19 unique approved games.')
+  if (inventory.filter(game => game.series === 'Call of Duty').length !== 10 || inventory.filter(game => game.series === 'Need for Speed').length !== 8 || inventory.filter(game => game.series === 'Far Cry').length !== 1) throw new Error('Series totals do not match the approved inventory.')
+  if (inventory.filter(game => game.selling_price_lkr === 100).length !== 15 || inventory.filter(game => game.selling_price_lkr === 250).length !== 4) throw new Error('Price totals do not match the approved inventory.')
+  if (inventory.some(game => game.is_published || game.verification_status !== 'pending_verification')) throw new Error('The initial import must remain unpublished and pending verification.')
+  if (inventory.some(game => /modern warfare\s*4|\bmw4\b/i.test(game.title))) throw new Error('Unapproved MW4 title found.')
+  if (inventory.find(game => game.slug === 'need-for-speed-unbound-2022')?.is_published !== false) throw new Error('NFS Unbound must remain unpublished.')
 }
-try {
-  db.exec('CREATE TABLE IF NOT EXISTS catalog (kind TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY (kind,id))')
-  const rows = db.prepare("SELECT id,payload FROM catalog WHERE kind='product'").all().map(row => ({ id: row.id, data: JSON.parse(row.payload) }))
-  const insert = db.prepare('INSERT INTO catalog (kind,id,payload) VALUES (?,?,?)')
-  const update = db.prepare("UPDATE catalog SET payload=? WHERE kind='product' AND id=?")
-  const removeGame = db.prepare("DELETE FROM catalog WHERE kind='game' AND id=?")
-  let added = 0, preserved = 0, migrated = 0
-  db.exec('BEGIN IMMEDIATE')
-  try {
-    for (const item of seed) {
-      const existing = rows.find(row => row.data.sku?.toLowerCase() === item.sku.toLowerCase() || row.data.name?.toLowerCase() === item.name.toLowerCase())
-      if (existing) { preserved++; continue }
-      const id = 'catalog-' + item.sku.toLowerCase()
-      const product = {
-        id, sku: item.sku, name: item.name, name_si: '', category: 'Games', department: 'Computer & Laptop Accessories',
-        brand: 'PC Game', detail: `${item.description}\n\n${item.system}`,
-        price: 0, priceLKR: null, priceStatus: 'on_request', stock: 0,
-        image_url: '/catalog/games/' + item.image, imageAlt: item.name + ' official game cover',
-        warranty: '', featured: false,
-        // Pending owner verification of license/edition, source-art permissions and requirements.
-        // Admin can review, update stock/price/details, then publish through the standard product form.
-        published: false, updated_at: new Date().toISOString(),
-      }
-      insert.run('product', id, JSON.stringify(product)); added++
-    }
-    for (const row of db.prepare("SELECT id,payload FROM catalog WHERE kind='game'").all()) {
-      const game = JSON.parse(row.payload)
-      const sku = 'GAME-' + String(game.name || row.id).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 70)
-      const existing = db.prepare("SELECT id,payload FROM catalog WHERE kind='product'").all().find(item => {
-        const product = JSON.parse(item.payload)
-        return product.sku?.toLowerCase() === sku.toLowerCase() || product.name?.toLowerCase() === game.name?.toLowerCase()
-      })
-      if (!existing) {
-        const product = {
-          id: 'catalog-' + sku.toLowerCase(), sku, name: game.name, name_si: '', category: 'Games',
-          department: 'Computer & Laptop Accessories', brand: 'PC Game',
-          detail: [game.description, game.minimumRequirements && 'Minimum PC requirements: ' + game.minimumRequirements, game.recommendedRequirements && 'Recommended PC requirements: ' + game.recommendedRequirements, game.installationInfo].filter(Boolean).join('\n\n').slice(0, 4000),
-          price: game.priceLKR ?? 0, priceLKR: game.priceLKR ?? null,
-          priceStatus: game.priceLKR == null ? 'on_request' : 'draft', stock: 0,
-          image_url: game.image_url || null, imageAlt: game.imageAlt || game.name,
-          warranty: '', featured: false, published: game.published === true, updated_at: new Date().toISOString(),
-        }
-        insert.run('product', product.id, JSON.stringify(product)); migrated++
-      }
-      removeGame.run(row.id)
-    }
-    db.exec('COMMIT')
-  } catch (error) { db.exec('ROLLBACK'); throw error }
-  console.log(`Games import complete: ${added} new products, ${preserved} matching products left unchanged, ${migrated} legacy game records folded into products.`)
-  console.log('Initial seed records remain unpublished pending verification of licensed availability, cover-image permissions and edition-specific system requirements.')
-} finally { db.close() }
+assertInventory()
+
+const base = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim().replace(/\/$/, '')
+const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
+const dryRun = process.argv.includes('--dry-run')
+if (dryRun) {
+  console.log('Dry run OK: 19 exact inventory rows; 10 Call of Duty, 8 Need for Speed, 1 Far Cry 6; 15 × Rs.100, 4 × Rs.250; all unpublished.')
+} else {
+  if (!base || !key) throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in a trusted server-side environment. Do not use VITE_* service-role secrets.')
+  const response = await fetch(`${base}/rest/v1/games?on_conflict=slug`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' },
+    body: JSON.stringify(inventory),
+  })
+  if (!response.ok) throw new Error(`Supabase import failed (${response.status}): ${(await response.text()).slice(0, 800)}`)
+  console.log('Submitted 19 inventory rows. Existing slug conflicts were left unchanged; all seed rows are unpublished pending manual review.')
+}
+
+}

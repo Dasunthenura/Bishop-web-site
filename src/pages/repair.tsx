@@ -22,15 +22,21 @@ import { WhatsAppIcon, waLink } from '../components/brand'
 import { TrackSearch } from '../components/track-search'
 
 const faultOptions = [
-  { key: 'services.repairTitle', label: 'No power / won\'t turn on', body: 'repair.f1', icon: Cpu },
-  { key: 'repair.f2', label: 'Overheating / shutting down', body: 'repair.f2', icon: Thermometer },
-  { key: 'repair.f3', label: 'Slow / needs an upgrade', body: 'repair.f3', icon: HardDrive },
-  { key: 'repair.f4', label: 'Screen or keyboard damage', body: 'repair.f4', icon: Keyboard },
-  { key: 'repair.f5', label: 'Liquid damage', body: 'repair.f5', icon: Sparkles },
-  { key: 'repair.f6', label: 'Data recovery', body: 'repair.f6', icon: ShieldCheck },
+  { key: 'services.repairTitle', label: 'No power / won\'t turn on', si: 'පණ නොගැන්වේ', body: 'repair.f1', icon: Cpu },
+  { key: 'repair.f2', label: 'Overheating / shutting down', si: 'අධික ලෙස රත් වීම / නිතර නිවී යාම', body: 'repair.f2', icon: Thermometer },
+  { key: 'repair.f3', label: 'Slow / needs an upgrade', si: 'වේගය අඩුයි / upgrade කිරීමක් අවශ්‍යයි', body: 'repair.f3', icon: HardDrive },
+  { key: 'repair.f4', label: 'Screen or keyboard damage', si: 'තිරය හෝ යතුරුපුවරුව හානි වී ඇත', body: 'repair.f4', icon: Keyboard },
+  { key: 'repair.f5', label: 'Liquid damage', si: 'දියර හානි', body: 'repair.f5', icon: Sparkles },
+  { key: 'repair.f6', label: 'Data recovery', si: 'දත්ත නැවත ලබා ගැනීම', body: 'repair.f6', icon: ShieldCheck },
 ]
 
-const deviceTypes = ['Laptop', 'Desktop', 'Mac / MacBook', 'All-in-one', 'Console / other']
+const deviceTypes = [
+  { id: 'Laptop', si: 'ලැප්ටොප්' },
+  { id: 'Desktop', si: 'ඩෙස්ක්ටොප්' },
+  { id: 'Mac / MacBook', si: 'Mac / MacBook' },
+  { id: 'All-in-one', si: 'All-in-one' },
+  { id: 'Console / other', si: 'Console / වෙනත්' },
+]
 
 export default function RepairPage() {
   const { t, lang, navigate } = useApp()
@@ -43,12 +49,14 @@ export default function RepairPage() {
   const [sent, setSent] = useState(false)
 
   const message = useMemo(() => {
+    const deviceSi = deviceTypes.find((type) => type.id === device)?.si ?? device
+    const faultSi = faultOptions.find((option) => option.label === fault)?.si ?? fault
     const lines =
       lang === 'si'
         ? [
             'ආයුබෝවන් Bishop Technologies, මට අලුත්වැඩියාවක් අවශ්‍යයි.',
-            `උපාංගය: ${device}${brand ? ` — ${brand}` : ''}`,
-            `ගැටලුව: ${fault}`,
+            `උපාංගය: ${deviceSi}${brand ? ` — ${brand}` : ''}`,
+            `ගැටලුව: ${faultSi}`,
             issue ? `විස්තරය: ${issue}` : '',
             name ? `නම: ${name}` : '',
           ]
@@ -141,13 +149,13 @@ export default function RepairPage() {
                   <div className="flex flex-wrap gap-1.5">
                     {deviceTypes.map((type) => (
                       <button
-                        key={type}
+                        key={type.id}
                         type="button"
-                        onClick={() => setDevice(type)}
-                        aria-pressed={device === type}
+                        onClick={() => setDevice(type.id)}
+                        aria-pressed={device === type.id}
                         className="chip h-8 text-[11.5px] sm:h-8"
                       >
-                        {type}
+                        {lang === 'si' ? type.si : type.id}
                       </button>
                     ))}
                   </div>
@@ -185,7 +193,7 @@ export default function RepairPage() {
                     onChange={(e) => setFault(e.target.value)}
                   >
                     {faultOptions.map((option) => (
-                      <option key={option.label} value={option.label}>{option.label}</option>
+                      <option key={option.label} value={option.label}>{lang === 'si' ? option.si : option.label}</option>
                     ))}
                   </select>
                 </div>

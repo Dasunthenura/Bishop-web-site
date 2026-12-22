@@ -208,7 +208,7 @@ function ContactCtaSection({ showComplete = true }: { showComplete?: boolean }) 
       </h3>
       <p className="forge-cta-body">{t('software.ctaBody')}</p>
       <div className="forge-cta">
-        <a href={waLink(t('software.ctaWhatsapp'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-lg">
+        <a href={waLink(t('software.ctaMessage'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-lg">
           <WhatsAppIcon size={18} />
           {t('software.ctaButton')}
         </a>
@@ -712,7 +712,7 @@ function TrackAndPortfolio() {
       </div>
 
       {/* ---------------- portfolio (kept for #work deep-link) ---------------- */}
-      <section id="work" className="relative scroll-mt-20 overflow-hidden bg-mist py-14 sm:py-20">
+      {projects.length > 0 && <section id="work" className="relative scroll-mt-20 overflow-hidden bg-mist py-14 sm:py-20">
         <div className="pointer-events-none absolute inset-0 circuit opacity-50" aria-hidden="true" />
         <div className="wrap relative">
           <SectionHead
@@ -787,7 +787,7 @@ function TrackAndPortfolio() {
             </div>
           </Reveal>
         </div>
-      </section>
+      </section>}
 
       <WhatsAppBand />
       <div className="border-t border-line bg-mist/60">
@@ -795,8 +795,7 @@ function TrackAndPortfolio() {
           <a href={`tel:${site.hotline.number}`} className="hover:text-ink hover:underline">
             {site.hotline.display}
           </a>
-          {' · '}
-          {site.email}
+          {site.email && ` · ${site.email}`}
         </div>
       </div>
     </>

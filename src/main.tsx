@@ -8,9 +8,12 @@ import '@fontsource/noto-sans-sinhala/700.css'
 import './index.css'
 import './service-tracking.css'
 import App from './App'
+import { GamePackProvider } from './lib/game-pack'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <GamePackProvider>
+      <App />
+    </GamePackProvider>
   </StrictMode>,
 )

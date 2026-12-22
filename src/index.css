@@ -330,7 +330,8 @@
     transition: all 0.22s var(--ease-out-quint);
   }
   .chip:hover { border-color: var(--color-line-strong); }
-  .chip[aria-pressed="true"] {
+  .chip[aria-pressed="true"],
+  .chip-active {
     background: var(--color-ink);
     border-color: var(--color-ink);
     color: #fff;

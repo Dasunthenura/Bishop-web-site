@@ -75,8 +75,10 @@ Apply only if you decide to (this writes to the live database — not done by th
 npx supabase db push
 ```
 
-Or paste `supabase/migrations/20261215000100_bishop_website.sql` into the Supabase SQL
-editor. It is idempotent (`create ... if not exists`, `on conflict do nothing/update`).
+Or paste each file in `supabase/migrations/` into the Supabase SQL editor, in name order.
+The first one is idempotent (`create ... if not exists`, `on conflict do nothing/update`).
+Existing projects need `20261222000100_lock_public_views.sql` too: it makes the public
+catalog views read-only.
 
 To confirm schema presence without changing data (SQL editor):
 

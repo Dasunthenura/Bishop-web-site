@@ -4,6 +4,7 @@ import { BoardFilters, emptyFilters, filterServices, ServiceBoard, ServiceProgre
 import { TrackSearch } from '../components/track-search'
 import { ApiError, lookupTicket, unlockTicket } from '../lib/api'
 import { fmtDateLong } from '../lib/format'
+import { waLink } from '../components/brand'
 import { useApp } from '../lib/store'
 import { categories, findStage, kinds, stages } from '../lib/tracking-model'
 import type { PrivateTrackingTicket, TrackingKind, TrackingTicket } from '../lib/tracking-model'
@@ -15,10 +16,11 @@ export default function TrackPage({ initialRef }: { initialRef?: string }) {
 }
 
 function CloudTrackingPage({initialRef}:{initialRef?:string}) {
-  const {t,navigate}=useApp()
+  const {t,lang,navigate}=useApp()
+  const L=(en:string,si:string)=>lang==='si'?si:en
   if(initialRef?.startsWith('WR-')) return <WarrantyLookup reference={initialRef}/>
-  if(initialRef) return <section className="service-page"><header className="service-hero"><div className="wrap py-10"><p className="eyebrow">Secure customer lookup</p><h1 className="mt-2 text-3xl">Service progress</h1></div></header><div className="wrap py-7"><TicketLookup reference={initialRef} onClose={()=>navigate('/track')}/></div></section>
-  return <section className="service-page"><header className="service-hero"><div className="wrap py-10"><p className="eyebrow">{t('nav.track')}</p><h1 className="mt-2 text-3xl">Track a repair, project, or warranty</h1><p className="mt-2 text-slate-body">Enter the secure code supplied by Bishop Technologies. Lookups do not reveal other customer records.</p><div className="mt-5 max-w-xl"><TrackSearch variant="page" prominent/></div></div></header><div className="wrap grid gap-4 py-8 sm:grid-cols-3"><article className="card p-5"><Wrench/><h2 className="mt-3 font-bold">Repair jobs</h2><p className="mt-1 text-sm text-slate-body">Use the BT- tracking code.</p></article><article className="card p-5"><Code2/><h2 className="mt-3 font-bold">Software projects</h2><p className="mt-1 text-sm text-slate-body">Use the SW- tracking code.</p></article><article className="card p-5"><KeyRound/><h2 className="mt-3 font-bold">Warranty</h2><p className="mt-1 text-sm text-slate-body">Use the WR- warranty reference.</p></article></div></section>
+  if(initialRef) return <section className="service-page"><header className="service-hero"><div className="wrap py-10"><p className="eyebrow">{L('Secure customer lookup','ආරක්ෂිත පාරිභෝගික සෙවීම')}</p><h1 className="mt-2 text-3xl">{L('Service progress','සේවා ප්‍රගතිය')}</h1></div></header><div className="wrap py-7"><TicketLookup reference={initialRef} onClose={()=>navigate('/track')}/></div></section>
+  return <section className="service-page"><header className="service-hero"><div className="wrap py-10"><p className="eyebrow">{t('nav.track')}</p><h1 className="mt-2 text-3xl">{L('Track a repair, project, or warranty','අලුත්වැඩියාවක්, ව්‍යාපෘතියක් හෝ වගකීමක් බලන්න')}</h1><p className="mt-2 text-slate-body">{L('Enter the secure code supplied by Bishop Technologies. Lookups do not reveal other customer records.','Bishop Technologies ලබා දුන් tracking code එක ඇතුළත් කරන්න. වෙනත් පාරිභෝගිකයින්ගේ වාර්තා නොපෙන්වයි.')}</p><div className="mt-5 max-w-xl"><TrackSearch variant="page" prominent/></div></div></header><div className="wrap grid gap-4 py-8 sm:grid-cols-3"><article className="card p-5"><Wrench/><h2 className="mt-3 font-bold">{L('Repair jobs','අලුත්වැඩියා')}</h2><p className="mt-1 text-sm text-slate-body">{L('Use the BT- tracking code.','BT- tracking code එක භාවිත කරන්න.')}</p></article><article className="card p-5"><Code2/><h2 className="mt-3 font-bold">{L('Software projects','මෘදුකාංග ව්‍යාපෘති')}</h2><p className="mt-1 text-sm text-slate-body">{L('Use the SW- tracking code.','SW- tracking code එක භාවිත කරන්න.')}</p></article><article className="card p-5"><KeyRound/><h2 className="mt-3 font-bold">{L('Warranty','වගකීම')}</h2><p className="mt-1 text-sm text-slate-body">{L('Use the WR- warranty reference.','WR- වගකීම් අංකය භාවිත කරන්න.')}</p></article></div></section>
 }
 
 function ServiceTrackPage({ initialRef }: { initialRef?: string }) {
@@ -129,9 +131,11 @@ function ServiceTrackPage({ initialRef }: { initialRef?: string }) {
 
 function WarrantyLookup({reference}: {reference:string}) {
   const [record,setRecord]=useState<Awaited<ReturnType<typeof cloudWarrantyLookup>>|null>(null)
-  const [error,setError]=useState('')
-  useEffect(()=>{let active=true;cloudWarrantyLookup(reference).then(value=>{if(active)setRecord(value)}).catch(reason=>{if(active)setError(reason instanceof Error?reason.message:'Warranty lookup failed.')});return()=>{active=false}},[reference])
-  return <section className="service-page"><header className="service-hero"><div className="wrap py-10"><p className="eyebrow">Warranty check</p><h1 className="mt-2 text-3xl">Secure warranty lookup</h1></div></header><div className="wrap py-8"><article className="card mx-auto max-w-xl space-y-3 p-5"><p className="font-mono text-sm">{reference}</p>{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{record&&<><h2 className="text-xl font-bold">{record.item}</h2><p>Status: <strong>{record.status}</strong></p><p>Expiry: {fmtDateLong(record.expiry)}</p><p>Warranty term: {record.months} months from {fmtDateLong(record.date)}</p><p className="whitespace-pre-wrap text-sm text-slate-body">{record.conditions}</p></>}</article></div></section>
+  const [error,setError]=useState(false)
+  const {lang}=useApp()
+  const L=(en:string,si:string)=>lang==='si'?si:en
+  useEffect(()=>{let active=true;cloudWarrantyLookup(reference).then(value=>{if(active)setRecord(value)}).catch(reason=>{console.warn('Warranty lookup failed:',reason);if(active)setError(true)});return()=>{active=false}},[reference])
+  return <section className="service-page"><header className="service-hero"><div className="wrap py-10"><p className="eyebrow">{L('Warranty check','වගකීම් පරීක්ෂාව')}</p><h1 className="mt-2 text-3xl">{L('Secure warranty lookup','ආරක්ෂිත වගකීම් සෙවීම')}</h1></div></header><div className="wrap py-8"><article className="card mx-auto max-w-xl space-y-3 p-5"><p className="break-all font-mono text-sm">{reference}</p>{error&&<p role="alert" className="text-sm text-red-700">{L('We could not find that warranty reference, or the lookup is unavailable right now. Check the reference and try again shortly.','එම වගකීම් අංකය සොයාගත නොහැකි විය, නැතහොත් සෙවීම දැනට ලබාගත නොහැක. අංකය පරීක්ෂා කර ටික වේලාවකින් නැවත උත්සාහ කරන්න.')}</p>}{record&&<><h2 className="text-xl font-bold">{record.item}</h2><p>{L('Status','තත්ත්වය')}: <strong>{record.status==='active'?L('Active','වලංගුයි'):record.status==='expired'?L('Expired','කල් ඉකුත් වී ඇත'):record.status==='void'?L('Void','අවලංගුයි'):record.status==='claim_in_progress'?L('Claim in progress','වගකීම් ඉල්ලීම සලකා බලමින්'):record.status}</strong></p><p>{L('Expiry','කල් ඉකුත් වන දිනය')}: {fmtDateLong(record.expiry, lang)}</p><p>{L(`Warranty term: ${record.months} months from ${fmtDateLong(record.date, lang)}`,`වගකීම් කාලය: ${fmtDateLong(record.date, lang)} සිට මාස ${record.months}`)}</p><p className="whitespace-pre-wrap text-sm text-slate-body">{record.conditions}</p></>}</article></div></section>
 }
 
 function BoardSkeleton() {
@@ -168,16 +172,20 @@ function TicketLookup({ reference, onClose }: { reference: string; onClose: () =
 
   useEffect(() => {
     const request = new AbortController()
+    let loaded = false
     const refresh = async () => {
       try {
         const result = unlockedKey
           ? await unlockTicket(reference, unlockedKey, request.signal)
           : await lookupTicket(reference, request.signal)
         if (request.signal.aborted) return
+        loaded = true
         setRecord(result)
         setMessage('')
       } catch (error) {
         if (request.signal.aborted) return
+        // A failed background refresh (offline, or the cloud rate limit) keeps the last result on screen.
+        if (loaded && (supabaseConfigured || !(error instanceof ApiError && error.status === 404))) return
         setRecord(null)
         setMessage(error instanceof ApiError && error.status === 404 ? 'notFound' : 'unavailable')
         if (unlockedKey && error instanceof ApiError && error.status === 404) {
@@ -190,7 +198,8 @@ function TicketLookup({ reference, onClose }: { reference: string; onClose: () =
       }
     }
     void refresh()
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, 30_000)
+    // Cloud lookups are limited to 12 per code per 15 minutes, so refresh far less often there.
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh() }, supabaseConfigured ? 5 * 60_000 : 30_000)
     return () => { request.abort(); window.clearInterval(timer) }
   }, [reference, unlockedKey])
 
@@ -232,8 +241,9 @@ function TicketLookup({ reference, onClose }: { reference: string; onClose: () =
       {loading && <div className="mt-4 service-skeleton h-20" role="status" aria-label={t('common.loading')} />}
       {message && <div className="mt-4 service-notice" role="status">
         <Search size={16} />
-        {t(message === 'notFound' ? 'tracker.notFound' : 'tracker.connectionError')}
+        {t(message === 'notFound' ? (supabaseConfigured ? 'tracker.notFoundCloud' : 'tracker.notFound') : 'tracker.connectionError')}
       </div>}
+      {message === 'notFound' && supabaseConfigured && <a className="btn btn-whatsapp btn-sm mt-3" href={waLink(t('cta.message'))} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
       {record && stage && (
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
           <div className="space-y-3.5">
@@ -253,7 +263,7 @@ function TicketLookup({ reference, onClose }: { reference: string; onClose: () =
           <Timeline ticket={record} />
         </div>
       )}
-      {!loading && !detail && (
+      {!loading && !detail && !supabaseConfigured && (
         <div className="mt-4 border-t border-line pt-4">
           {showPrivate ? (
             <form className="flex flex-wrap items-end gap-2.5" onSubmit={unlock}>
