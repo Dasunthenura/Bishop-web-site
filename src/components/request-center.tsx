@@ -132,7 +132,7 @@ export function RequestCenter({ initialKind = 'game', initialTitle = '', compact
               <div className="mt-1 space-y-2">
                 {titles.map((title, index) => (
                   <div key={index} className="flex gap-2">
-                    <input className={field} value={title} onChange={(event) => patchTitle(index, event.target.value)} placeholder={index === 0 ? 'උදා: Grand Theft Auto V' : L('Another title', 'තවත් නමක්')} />
+                    <input className={field} value={title} onChange={(event) => patchTitle(index, event.target.value)} placeholder={index === 0 ? L('e.g. Grand Theft Auto V', 'උදා: Grand Theft Auto V') : L('Another title', 'තවත් නමක්')} />
                     {titles.length > 1 && (
                       <button type="button" aria-label={L('Remove title', 'නම ඉවත් කරන්න')} onClick={() => removeTitle(index)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-muted hover:text-red-600">
                         <Trash2 size={15} />
@@ -169,7 +169,7 @@ export function RequestCenter({ initialKind = 'game', initialTitle = '', compact
         {(kind === 'accessory' || kind === 'part') && (
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={label}>{kind === 'accessory' ? L('Product name', 'නිෂ්පාදන නාමය') : L('Component name', 'කොටසේ නම')} *
-              <input className={`${field} mt-1`} required value={productFields.name} onChange={(event) => setProductFields({ ...productFields, name: event.target.value })} placeholder={kind === 'accessory' ? 'උදා: 20,000 mAh power bank' : 'උදා: 1TB NVMe SSD'} />
+              <input className={`${field} mt-1`} required value={productFields.name} onChange={(event) => setProductFields({ ...productFields, name: event.target.value })} placeholder={kind === 'accessory' ? L('e.g. 20,000 mAh power bank', 'උදා: 20,000 mAh power bank') : L('e.g. 1TB NVMe SSD', 'උදා: 1TB NVMe SSD')} />
             </label>
             <label className={label}>{L('Brand', 'වෙළඳ නාමය')}
               <input className={`${field} mt-1`} value={productFields.brand} onChange={(event) => setProductFields({ ...productFields, brand: event.target.value })} placeholder={L('Optional', 'විකල්පයි')} />
@@ -200,7 +200,7 @@ export function RequestCenter({ initialKind = 'game', initialTitle = '', compact
         {kind === 'build' && (
           <div className="grid gap-3 sm:grid-cols-2">
             <label className={label}>{L('Budget (LKR)', 'අයවැය (රු.)')}
-              <input className={`${field} mt-1`} inputMode="numeric" value={buildFields.budget} onChange={(event) => setBuildFields({ ...buildFields, budget: event.target.value })} placeholder="උදා: 150,000" />
+              <input className={`${field} mt-1`} inputMode="numeric" value={buildFields.budget} onChange={(event) => setBuildFields({ ...buildFields, budget: event.target.value })} placeholder={L('e.g. 150,000', 'උදා: 150,000')} />
             </label>
             <label className={label}>{L('Intended use', 'අපේක්ෂිත භාවිතය')}
               <select className={`${field} mt-1`} value={buildFields.purpose} onChange={(event) => setBuildFields({ ...buildFields, purpose: event.target.value })}>
@@ -218,7 +218,7 @@ export function RequestCenter({ initialKind = 'game', initialTitle = '', compact
               </select>
             </label>
             <label className={`${label} sm:col-span-2`}>{L('Preferred games or software', 'කැමති ක්‍රීඩා හෝ මෘදුකාංග')}
-              <input className={`${field} mt-1`} value={buildFields.software} onChange={(event) => setBuildFields({ ...buildFields, software: event.target.value })} placeholder="උදා: Far Cry 6, Premiere Pro" />
+              <input className={`${field} mt-1`} value={buildFields.software} onChange={(event) => setBuildFields({ ...buildFields, software: event.target.value })} placeholder={L('e.g. Far Cry 6, Premiere Pro', 'උදා: Far Cry 6, Premiere Pro')} />
             </label>
             <label className={label}>{L('Monitor required', 'මොනිටරයක් අවශ්‍යද?')}
               <select className={`${field} mt-1`} value={buildFields.monitor} onChange={(event) => setBuildFields({ ...buildFields, monitor: event.target.value })}>

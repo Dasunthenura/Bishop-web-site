@@ -193,14 +193,17 @@ export async function cloudAdminList<T = any>(table: string, order = 'updated_at
   return (data || []) as T[]
 }
 
+/** The code matched nothing: unknown, not public, or the database rate limit was reached. */
+export class TrackingNotFoundError extends Error {}
+
 export async function cloudTrackingLookup(reference: string): Promise<PrivateTrackingTicket> {
   if (!supabase) throw new Error('Supabase is not configured.')
   const code = normaliseTrackingRef(reference)
   const functionName = code.startsWith('BT-') ? 'track_repair' : code.startsWith('SW-') ? 'track_software_project' : ''
-  if (!functionName) throw new Error('Enter a valid repair (BT-) or software project (SW-) tracking code.')
+  if (!functionName) throw new TrackingNotFoundError('Enter a valid repair (BT-) or software project (SW-) tracking code.')
   const { data, error } = await supabase.rpc(functionName, { p_code: code })
   if (error) throw error
-  if (!data) throw new Error('Tracking code not found, or too many lookups. Check the code and try again shortly.')
+  if (!data) throw new TrackingNotFoundError('Tracking code not found, or too many lookups. Check the code and try again shortly.')
   const raw = data as any
   const kind = raw.kind === 'repair' ? 'repair' : 'project'
   const ticket: PrivateTrackingTicket = {

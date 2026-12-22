@@ -35,7 +35,8 @@ type Props = {
 export function FilterBar({
   query, onQuery, quick, onQuick, sort, onSort, advanced, onAdvanced, seriesList, activeCount, onClear,
 }: Props) {
-  const { t } = useApp()
+  const { t, lang } = useApp()
+  const L = (en: string, si: string) => lang === 'si' ? si : en
   const [drawer, setDrawer] = useState(false)
 
   useEffect(() => {
@@ -67,7 +68,7 @@ export function FilterBar({
         {query && (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={L('Clear search', 'සෙවීම මකන්න')}
             onClick={() => onQuery('')}
             className="absolute right-3 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full bg-mist text-muted hover:text-ink"
           >
@@ -77,7 +78,7 @@ export function FilterBar({
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div className="-mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar" role="group" aria-label={t('games.quickFilters')}>
+        <div className="-mx-1 flex min-w-0 flex-1 basis-full gap-1.5 overflow-x-auto px-1 pb-1 no-scrollbar md:basis-0" role="group" aria-label={t('games.quickFilters')}>
           {QUICK_FILTERS.map((filter) => (
             <button
               key={filter.id}
@@ -92,7 +93,7 @@ export function FilterBar({
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="game-sort">Sort games</label>
+          <label className="sr-only" htmlFor="game-sort">{L('Sort games', 'ක්‍රීඩා පෙළගැස්ම')}</label>
           <select
             id="game-sort"
             value={sort}
@@ -117,8 +118,8 @@ export function FilterBar({
           </button>
 
           {activeCount > 0 && (
-            <button type="button" onClick={onClear} className="chip" title="Clear all filters">
-              <RotateCcw size={13} /> Clear
+            <button type="button" onClick={onClear} className="chip" title={t('games.clearAll')}>
+              <RotateCcw size={13} /> {t('games.clear')}
             </button>
           )}
         </div>
@@ -126,11 +127,11 @@ export function FilterBar({
 
       {drawer && (
         <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-labelledby="filter-drawer-title">
-          <button type="button" aria-label="Close filters" className="absolute inset-0 bg-ink/45" onClick={() => setDrawer(false)} />
+          <button type="button" aria-label={L('Close filters', 'පෙරහන් වසන්න')} className="absolute inset-0 bg-ink/45" onClick={() => setDrawer(false)} />
           <div className="absolute inset-y-0 right-0 flex w-[min(92vw,380px)] flex-col bg-white shadow-2xl">
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
               <h2 id="filter-drawer-title" className="text-[15px] font-bold">{t('games.moreFilters')}</h2>
-              <button type="button" onClick={() => setDrawer(false)} aria-label="Close" className="grid h-9 w-9 place-items-center rounded-full bg-mist">
+              <button type="button" onClick={() => setDrawer(false)} aria-label={L('Close', 'වසන්න')} className="grid h-9 w-9 place-items-center rounded-full bg-mist">
                 <X size={16} />
               </button>
             </div>
@@ -138,7 +139,7 @@ export function FilterBar({
               <section>
                 <p className="label">{t('games.minimumRam')}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {([['any', 'Any'], ['4', '4 GB+'], ['8', '8 GB+'], ['16', '16 GB+']] as const).map(([value, label]) => (
+                  {([['any', L('Any', 'ඕනෑම')], ['4', '4 GB+'], ['8', '8 GB+'], ['16', '16 GB+']] as const).map(([value, label]) => (
                     <button key={value} type="button" className={`chip ${(advanced.ram ?? 'any') === value ? 'chip-active' : ''}`} onClick={() => patchAdvanced({ ram: value })}>
                       {label}
                     </button>
@@ -149,7 +150,7 @@ export function FilterBar({
               <section>
                 <p className="label">{t('games.graphics')}</p>
                 <div className="flex flex-wrap gap-1.5">
-                  {([['any', 'Any'], ['integrated', 'Integrated'], ['dedicated', 'Dedicated']] as const).map(([value, label]) => (
+                  {([['any', L('Any', 'ඕනෑම')], ['integrated', L('Integrated', 'අන්තර්ගත')], ['dedicated', L('Dedicated', 'වෙනම කාඩ්පත')]] as const).map(([value, label]) => (
                     <button key={value} type="button" className={`chip ${(advanced.graphics ?? 'any') === value ? 'chip-active' : ''}`} onClick={() => patchAdvanced({ graphics: value })}>
                       {label}
                     </button>
@@ -183,7 +184,7 @@ export function FilterBar({
               </section>
 
               <section>
-                <label className="label" htmlFor="filter-category">Category</label>
+                <label className="label" htmlFor="filter-category">{L('Category', 'කාණ්ඩය')}</label>
                 <select id="filter-category" className="field" value={advanced.category ?? ''} onChange={(event) => patchAdvanced({ category: event.target.value || null })}>
                   <option value="">{t('games.allCategories')}</option>
                   {GAME_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}

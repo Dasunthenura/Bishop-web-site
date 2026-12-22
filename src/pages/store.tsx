@@ -26,11 +26,11 @@ import { gameMatchesSearch } from '../lib/game-logic'
 import { gamePriceLabel } from '../lib/game-catalog'
 import type { DictKey } from '../lib/i18n'
 
-const stockOptions: { id: StockFilter; key: DictKey; label?: string }[] = [
+const stockOptions: { id: StockFilter; key: DictKey }[] = [
   { id: 'any', key: 'store.stockAny' },
   { id: 'in', key: 'store.inStock' },
   { id: 'out', key: 'store.outStock' },
-  { id: 'check', key: 'store.stockAny', label: 'Check Availability' },
+  { id: 'check', key: 'store.stockAny' },
 ]
 
 const bandOptions: { id: PriceBand | 'any'; key: DictKey }[] = [
@@ -77,12 +77,12 @@ const DEPARTMENT_META: { id: Exclude<DepartmentId, ''>; label: string; departmen
   },
 ]
 
-function SectionHeading({ eyebrow, title, action }: { eyebrow: string; title: string; action?: React.ReactNode }) {
+function SectionHeading({ id, eyebrow, title, action }: { id?: string; eyebrow: string; title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-3.5 flex flex-wrap items-end justify-between gap-2">
       <div>
         <p className="eyebrow">{eyebrow}</p>
-        <h2 className="mt-1 text-lg font-bold sm:text-xl">{title}</h2>
+        <h2 id={id} className="mt-1 text-lg font-bold sm:text-xl">{title}</h2>
       </div>
       {action}
     </div>
@@ -90,7 +90,10 @@ function SectionHeading({ eyebrow, title, action }: { eyebrow: string; title: st
 }
 
 export default function StorePage() {
-  const { t, products, games, loading, navigate, gamesError, refresh, error } = useApp()
+  const { t, lang, products, games, loading, navigate, gamesError, refresh, error } = useApp()
+  const L = (en: string, si: string) => lang === 'si' ? si : en
+  const under = (amount: string) => L(`Under ${amount}`, `${amount} ට අඩු`)
+  const itemsLabel = (n: number) => L(`${n} ${n === 1 ? 'item' : 'items'}`, `භාණ්ඩ ${n}ක්`)
   const [query, setQuery] = useState<StoreQuery>(DEFAULT_QUERY)
   const [maxPrice, setMaxPrice] = useState<number | null>(null)
   const [department, setDepartment] = useState<DepartmentId>(() => {
@@ -251,7 +254,7 @@ export default function StorePage() {
             const active = query.stock === opt.id
             return (
               <button key={opt.id} type="button" aria-pressed={active} onClick={() => patch({ stock: active ? 'any' : opt.id })} className="chip h-9 text-[12.5px]">
-                {opt.label || t(opt.key)}
+                {opt.id === 'check' ? L('Check availability', 'විමසිය යුතු') : t(opt.key)}
               </button>
             )
           })}
@@ -273,13 +276,13 @@ export default function StorePage() {
       </section>
 
       <section>
-        <p className="label">Quick budget</p>
+        <p className="label">{L('Quick budget', 'ඉක්මන් අයවැය')}</p>
         <div className="flex flex-wrap gap-1.5">
           {BUDGET_CAPS.map((cap) => {
             const active = maxPrice === cap
             return (
               <button key={cap} type="button" aria-pressed={active} onClick={() => setMaxPrice(active ? null : cap)} className="chip h-9 text-[12.5px]">
-                Under Rs {cap.toLocaleString('en-LK')}
+                {under(`Rs ${cap.toLocaleString('en-LK')}`)}
               </button>
             )
           })}
@@ -319,7 +322,7 @@ export default function StorePage() {
               <p className="mt-2 text-[14.5px] leading-relaxed text-slate-body">{t('store.pageLead')}</p>
             </div>
             <p className="hidden text-right text-[11.5px] leading-5 text-muted sm:block">
-              Hardware · Mobile accessories<br />PC game installation from Rs 100
+              {L('Hardware · Mobile accessories', 'දෘඩාංග · ජංගම උපාංග')}<br />{L('PC game installation from Rs 100', 'PC ක්‍රීඩා ස්ථාපනය රු. 100 සිට')}
             </p>
           </div>
 
@@ -330,7 +333,7 @@ export default function StorePage() {
               id="store-search"
               value={query.search}
               onChange={(e) => patch({ search: e.target.value })}
-              placeholder="Search products, brands, SKUs or games…"
+              placeholder={L('Search products, brands, SKUs or games…', 'භාණ්ඩ, වෙළඳ නාම, SKU හෝ ක්‍රීඩා සොයන්න…')}
               className="field w-full rounded-full pl-11 pr-11"
             />
             {query.search && (
@@ -345,7 +348,7 @@ export default function StorePage() {
       <div className="bg-mist/40 pb-14 pt-5 sm:pb-18">
         <div className="wrap">
           {/* ---------------------- department cards ---------------------- */}
-          <section aria-label="Departments" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <section aria-label={L('Departments', 'අංශ')} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {DEPARTMENT_META.map(({ id, description, image, Icon, theme }) => {
               const label = t(`store.department.${id}` as DictKey)
               const departmentDescription = t(`store.department.${id}Lead` as DictKey)
@@ -362,13 +365,15 @@ export default function StorePage() {
                 >
                   <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async" className="absolute inset-0 -z-20 h-full w-full object-cover transition duration-500 group-hover:scale-[1.06]" />
                   <span className={`absolute inset-0 -z-10 bg-gradient-to-r ${theme}`} />
-                  <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-sm">
-                    <Icon size={12} /> {count} {id === 'games' ? 'titles' : 'products'}
-                  </span>
+                  {count > 0 && (
+                    <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-sm">
+                      <Icon size={12} /> {id === 'games' ? L(`${count} titles`, `ක්‍රීඩා ${count}ක්`) : L(`${count} products`, `භාණ්ඩ ${count}ක්`)}
+                    </span>
+                  )}
                   <span className="text-[15.5px] font-black tracking-tight sm:text-lg">{label}</span>
                   <span className="mt-1 max-w-[240px] text-[12.5px] leading-5 text-white/75">{departmentDescription}</span>
                   {id === 'games' && (
-                    <span className="mt-1.5 text-[12px] font-bold text-emerald-300">Installation from Rs.100</span>
+                    <span className="mt-1.5 text-[12px] font-bold text-emerald-300">{L('Installation from Rs.100', 'ස්ථාපනය රු. 100 සිට')}</span>
                   )}
                   <span className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-slate-900 transition group-hover:gap-2.5">
                     {button} <ArrowRight size={14} />
@@ -382,19 +387,19 @@ export default function StorePage() {
           {department === 'games' && (
             <section className="mt-8" aria-labelledby="dept-games-heading">
               <SectionHeading
-                eyebrow="Department"
-                title="PC Games"
+                id="dept-games-heading"
+                eyebrow={L('Department', 'අංශය')}
+                title={t('store.department.games')}
                 action={
                   <button type="button" className="btn btn-quiet btn-sm" onClick={() => navigate('/store/games')}>
                     {t('store.openGames')} <ArrowRight size={14} />
                   </button>
                 }
               />
-              <h2 id="dept-games-heading" className="sr-only">PC Games department</h2>
               {gamesError ? (
                 <div className="rounded-[22px] border border-red-200 bg-red-50 px-5 py-8 text-center text-sm text-red-900">
                   {gamesError}
-                  <div className="mt-3"><button type="button" className="btn btn-ghost btn-sm" onClick={() => void refresh()}>Retry</button></div>
+                  <div className="mt-3"><button type="button" className="btn btn-ghost btn-sm" onClick={() => void refresh()}>{L('Retry', 'නැවත උත්සාහ කරන්න')}</button></div>
                 </div>
               ) : games.length === 0 ? (
                 <div className="rounded-[22px] border border-dashed border-line-strong bg-white px-5 py-10 text-center">
@@ -423,8 +428,7 @@ export default function StorePage() {
           {/* ---------------------- search game matches -------------------- */}
           {searchTrimmed && matchingGames.length > 0 && (
             <section className="mt-8" aria-labelledby="search-games-heading">
-              <SectionHeading eyebrow={t('store.department.games')} title={`${t('store.department.games')} · ${searchTrimmed}`} />
-              <h2 id="search-games-heading" className="sr-only">Matching games</h2>
+              <SectionHeading id="search-games-heading" eyebrow={t('store.department.games')} title={`${t('store.department.games')} · ${searchTrimmed}`} />
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {matchingGames.map((game) => <GameCard key={game.slug} game={game} compact />)}
               </div>
@@ -437,11 +441,11 @@ export default function StorePage() {
               {showHighlights && featured.length > 0 && (
                 <section className="mt-8" aria-labelledby="featured-heading">
                   <SectionHeading
+                    id="featured-heading"
                     eyebrow={t('store.handPicked')}
                     title={t('store.featured')}
-                    action={<span className="text-xs text-muted">{featured.length} items</span>}
+                    action={<span className="text-xs text-muted">{itemsLabel(featured.length)}</span>}
                   />
-                  <h2 id="featured-heading" className="sr-only">Featured products</h2>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                     {featured.map((product, i) => (
                       <Reveal key={product.id} delay={Math.min(i * 35, 240)}><ProductCard product={product} /></Reveal>
@@ -452,8 +456,7 @@ export default function StorePage() {
 
               {showHighlights && newArrivals.length > 0 && (
                 <section className="mt-9" aria-labelledby="arrivals-heading">
-                  <SectionHeading eyebrow={t('store.freshStock')} title={t('store.newArrivals')} action={<span className="text-xs text-muted">{t('store.recentlyUpdated')}</span>} />
-                  <h2 id="arrivals-heading" className="sr-only">New arrivals</h2>
+                  <SectionHeading id="arrivals-heading" eyebrow={t('store.freshStock')} title={t('store.newArrivals')} action={<span className="text-xs text-muted">{t('store.recentlyUpdated')}</span>} />
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                     {newArrivals.map((product, i) => (
                       <Reveal key={product.id} delay={Math.min(i * 35, 240)}><ProductCard product={product} /></Reveal>
@@ -465,15 +468,15 @@ export default function StorePage() {
               {showHighlights && popularGames.length > 0 && (
                 <section className="mt-9" aria-labelledby="popular-games-heading">
                   <SectionHeading
+                    id="popular-games-heading"
                     eyebrow={t('store.installFrom')}
                     title={t('store.popularGames')}
                     action={
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => navigate('/store/games')}>
-                        All {games.length} games <ArrowRight size={14} />
+                        {L(`All ${games.length} games`, `සියලු ක්‍රීඩා (${games.length})`)} <ArrowRight size={14} />
                       </button>
                     }
                   />
-                  <h2 id="popular-games-heading" className="sr-only">Popular PC games</h2>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     {popularGames.map((game) => <GameCard key={game.slug} game={game} compact />)}
                   </div>
@@ -482,8 +485,7 @@ export default function StorePage() {
 
               {showHighlights && budgetDeals.length > 0 && (
                 <section className="mt-9" aria-labelledby="deals-heading">
-                  <SectionHeading eyebrow={t('store.saveMoney')} title={t('store.budgetDeals')} action={<Tag size={14} className="text-emerald-deep" />} />
-                  <h2 id="deals-heading" className="sr-only">Budget deals</h2>
+                  <SectionHeading id="deals-heading" eyebrow={t('store.saveMoney')} title={t('store.budgetDeals')} action={<Tag size={14} className="text-emerald-deep" />} />
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
                     {budgetDeals.map((product, i) => (
                       <Reveal key={product.id} delay={Math.min(i * 35, 240)}><ProductCard product={product} /></Reveal>
@@ -509,7 +511,7 @@ export default function StorePage() {
                     <div className="flex flex-wrap gap-1.5">
                       {BUDGET_CAPS.map((cap) => (
                         <button key={cap} type="button" aria-pressed={maxPrice === cap} onClick={() => setMaxPrice(maxPrice === cap ? null : cap)} className={`chip h-9 ${maxPrice === cap ? 'chip-active' : ''}`}>
-                          Under {cap >= 1000 ? `${cap / 1000}k` : cap}
+                          {under(cap >= 1000 ? `${cap / 1000}k` : String(cap))}
                         </button>
                       ))}
                     </div>
@@ -557,10 +559,10 @@ export default function StorePage() {
                       <button type="button" onClick={() => patch({ band: 'any' })} className="pill pill-ink cursor-pointer transition hover:opacity-70">{t(bandLabel)} <X size={10} /></button>
                     )}
                     {maxPrice != null && (
-                      <button type="button" onClick={() => setMaxPrice(null)} className="pill pill-ink cursor-pointer transition hover:opacity-70">Under Rs {maxPrice.toLocaleString('en-LK')} <X size={10} /></button>
+                      <button type="button" onClick={() => setMaxPrice(null)} className="pill pill-ink cursor-pointer transition hover:opacity-70">{under(`Rs ${maxPrice.toLocaleString('en-LK')}`)} <X size={10} /></button>
                     )}
                     {query.stock !== 'any' && stockLabel && (
-                      <button type="button" onClick={() => patch({ stock: 'any' })} className="pill pill-ink cursor-pointer transition hover:opacity-70">{t(stockLabel)} <X size={10} /></button>
+                      <button type="button" onClick={() => patch({ stock: 'any' })} className="pill pill-ink cursor-pointer transition hover:opacity-70">{query.stock === 'check' ? L('Check availability', 'විමසිය යුතු') : t(stockLabel)} <X size={10} /></button>
                     )}
                     <button type="button" onClick={resetFilters} className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-deep transition hover:underline">
                       <RotateCcw size={10} /> {t('store.reset')}
@@ -585,12 +587,12 @@ export default function StorePage() {
                   ) : results.length === 0 ? (
                     <div className="rounded-[22px] border border-line bg-white px-5 py-14 text-center">
                       <PackageSearch size={26} className="mx-auto text-muted/60" />
-                      <h3 className="mt-3 text-[17px]">{searchTrimmed ? `Nothing matches “${searchTrimmed}”` : t('store.emptyTitle')}</h3>
-                      <p className="mt-1.5 text-[14px] text-slate-body">{error && !products.length ? error : t('store.emptyBody')}</p>
+                      <h3 className="mt-3 text-[17px]">{searchTrimmed ? L(`Nothing matches “${searchTrimmed}”`, `“${searchTrimmed}” සඳහා ප්‍රතිඵල නැත`) : t(products.length ? 'store.emptyTitle' : error ? 'store.unavailableTitle' : 'store.noProductsTitle')}</h3>
+                      <p className="mt-1.5 text-[14px] text-slate-body">{t(products.length ? 'store.emptyBody' : error ? 'app.loadError' : 'store.noProductsBody')}</p>
                       <div className="mt-4 flex flex-wrap justify-center gap-2">
-                        <button type="button" onClick={resetAll} className="btn btn-quiet btn-sm">{t('store.reset')}</button>
-                        <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => window.open(waLink(`Hello Bishop Technologies, do you stock: ${searchTrimmed || 'this item'}?`), '_blank', 'noopener,noreferrer')}>
-                          <WhatsAppIcon size={15} /> Ask on WhatsApp
+                        {products.length > 0 && <button type="button" onClick={resetAll} className="btn btn-quiet btn-sm">{t('store.reset')}</button>}
+                        <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => window.open(waLink(L(`Hello Bishop Technologies, do you stock: ${searchTrimmed || 'this item'}?`, `ආයුබෝවන් Bishop Technologies, ඔබ ළඟ ${searchTrimmed || 'මේ භාණ්ඩය'} තිබේද?`)), '_blank', 'noopener,noreferrer')}>
+                          <WhatsAppIcon size={15} /> {L('Ask on WhatsApp', 'WhatsApp හරහා විමසන්න')}
                         </button>
                       </div>
                     </div>
@@ -627,7 +629,7 @@ export default function StorePage() {
                 <h2 className="text-[19px] leading-snug sm:text-[23px]">{t('cta.title')}</h2>
                 <p className="mt-1.5 max-w-[460px] text-[14px] leading-relaxed text-white/60 sm:text-[12.5px]">{t('store.stockNote')}</p>
               </div>
-              <a href={waLink(t('cta.button'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp relative shrink-0">
+              <a href={waLink(t('cta.message'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp relative shrink-0">
                 <WhatsAppIcon size={17} />
                 {t('cta.button')}
               </a>
@@ -636,13 +638,13 @@ export default function StorePage() {
 
           <p className="mt-4 flex items-center gap-2 text-[11.5px] text-muted">
             <ChevronRight size={12} />
-            Prices include installation service where stated. Game licences and software licences are never sold by Bishop Technologies.
+            {L('PC game prices are for the installation service only. Game and software licences are not included.', 'PC ක්‍රීඩා මිල ගණන් ස්ථාපන සේවාව සඳහා පමණි. ක්‍රීඩා සහ මෘදුකාංග බලපත්‍ර ඇතුළත් නොවේ.')}
           </p>
         </div>
       </div>
 
       {/* mobile filter sheet */}
-      <div className={`fixed inset-0 z-[60] sm:hidden ${openPanel === 'filters' ? '' : 'pointer-events-none'}`} aria-hidden={openPanel !== 'filters'}>
+      <div className={`fixed inset-0 z-[60] sm:hidden ${openPanel === 'filters' ? '' : 'pointer-events-none'}`} inert={openPanel !== 'filters'}>
         <div onClick={closePanel} className={`absolute inset-0 bg-ink/45 transition-opacity duration-300 ${openPanel === 'filters' ? 'opacity-100' : 'opacity-0'}`} />
         <div
           role="dialog"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Expand, Gamepad2, Heart, MonitorSmartphone, Share2, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Expand, Gamepad2, Heart, MonitorSmartphone, Share2, X, Plus } from 'lucide-react'
 import type { CatalogGame } from '../../lib/supabase'
 import { gameAvailabilityLabel, waGameLink, buildGamePackMessage, moneyLkr } from '../../lib/game-logic'
 import { gamePriceLabel } from '../../lib/game-catalog'
@@ -72,7 +72,7 @@ export function GameDetail({ game, related }: { game: CatalogGame; related: Cata
       if (navigator.share) await navigator.share({ title: `${game.title} · Bishop Technologies`, url: location.href })
       else {
         await navigator.clipboard.writeText(location.href)
-        setShareNote('Link copied')
+        setShareNote(L('Link copied', 'සබැඳිය පිටපත් විය'))
         window.setTimeout(() => setShareNote(''), 2000)
       }
     } catch { /* user dismissed the share sheet */ }
@@ -118,7 +118,7 @@ export function GameDetail({ game, related }: { game: CatalogGame; related: Cata
             ) : (
               <div className="grid aspect-[4/3] place-items-center gap-2 text-white/60">
                 <Gamepad2 size={40} className="mx-auto" />
-                <p className="text-xs">Artwork awaiting rights review</p>
+                <p className="text-xs">{L('Artwork coming soon', 'රූප ළඟදීම')}</p>
               </div>
             )}
             <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10.5px] font-semibold text-white backdrop-blur-sm">
@@ -175,7 +175,7 @@ export function GameDetail({ game, related }: { game: CatalogGame; related: Cata
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <p className="text-2xl font-black text-emerald-deep">{gamePriceLabel(game.selling_price_lkr)}</p>
             <span className="pill pill-mint">{L('Installation service only', 'ස්ථාපන සේවාව පමණි')}</span>
-            <span className="pill pill-ink">{gameAvailabilityLabel(game)}</span>
+            <span className="pill pill-ink">{gameAvailabilityLabel(game, lang)}</span>
           </div>
           <p className="mt-1.5 text-[11.5px] text-muted">{L('Game licence is not included — you bring your own legitimate copy.', 'ක්‍රීඩා බලපත්‍රය ඇතුළත් නැත — ඔබේම නීත්‍යානුකූල පිටපත රැගෙන එන්න.')}</p>
 
@@ -185,7 +185,7 @@ export function GameDetail({ game, related }: { game: CatalogGame; related: Cata
 
           <div className="mt-5 flex flex-wrap gap-2">
             <button type="button" className={`btn ${inPack ? 'btn-primary' : 'btn-accent'}`} onClick={() => toggle(game)}>
-              {inPack ? <Check size={16} /> : <span>＋</span>} {inPack ? L('Added to Game Pack', 'ක්‍රීඩා පැකේජයට එක් කළා') : L('Add to Game Pack', 'ක්‍රීඩා පැකේජයට එක් කරන්න')}
+              {inPack ? <Check size={16} /> : <Plus size={16} />} {inPack ? L('Added to Game Pack', 'ක්‍රීඩා පැකේජයට එක් කළා') : L('Add to Game Pack', 'ක්‍රීඩා පැකේජයට එක් කරන්න')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={() => navigate('/store/games#pc-check')}>
               <MonitorSmartphone size={16} /> {L('Check My PC', 'මගේ පරිගණකය පරීක්ෂා කරන්න')}
@@ -210,7 +210,7 @@ export function GameDetail({ game, related }: { game: CatalogGame; related: Cata
               {L('Select several titles and send one WhatsApp message with the full list and the total service charge.', 'ක්‍රීඩා කිහිපයක් තෝරා සම්පූර්ණ ලැයිස්තුව සහ ගාස්තුව එක් WhatsApp පණිවිඩයකින් යවන්න.')}
             </p>
             <button type="button" className="btn btn-quiet btn-sm mt-3" onClick={() => navigate('/store/games')}>
-              Browse more games
+              {t('games.browseAll')}
             </button>
           </div>
 
@@ -237,7 +237,8 @@ export function GameDetail({ game, related }: { game: CatalogGame; related: Cata
             ))}
           </div>
 
-          {game.license_note && (
+          {/* the standard note repeats the localised licence line above */}
+          {game.license_note && game.license_note !== 'Installation service charge only. Game license is not included.' && (
             <p className="mt-4 rounded-xl bg-white p-3 text-[11.5px] leading-5 text-muted border border-line">{game.license_note}</p>
           )}
         </div>
@@ -275,8 +276,8 @@ export function GameDetail({ game, related }: { game: CatalogGame; related: Cata
           />
           {images.length > 1 && (
             <div className="absolute bottom-5 flex gap-2" onClick={(event) => event.stopPropagation()}>
-              <button type="button" aria-label="Previous" onClick={() => setActive(index => (index - 1 + images.length) % images.length)} className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"><ChevronLeft size={18} /></button>
-              <button type="button" aria-label="Next" onClick={() => setActive(index => (index + 1) % images.length)} className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"><ChevronRight size={18} /></button>
+              <button type="button" aria-label={L('Previous image', 'පෙර රූපය')} onClick={() => setActive(index => (index - 1 + images.length) % images.length)} className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"><ChevronLeft size={18} /></button>
+              <button type="button" aria-label={L('Next image', 'මීළඟ රූපය')} onClick={() => setActive(index => (index + 1) % images.length)} className="grid h-10 w-10 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"><ChevronRight size={18} /></button>
             </div>
           )}
         </div>

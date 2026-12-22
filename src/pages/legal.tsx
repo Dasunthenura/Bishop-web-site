@@ -10,23 +10,27 @@ export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
     ? [
         {
           h: 'What we collect',
-          p: 'When you drop off a device we record your name, phone number and the device details so we can repair it and contact you. Nothing more.',
+          p: 'When you hand over a device we record your name, phone number, email (if you give it) and the device details, so we can repair it and contact you. For software projects we record your contact details and project information.',
         },
         {
-          h: 'What we publish',
-          p: 'The public service tracker shows anonymized ticket IDs, broad categories, workflow stages, priority, progress and service dates. Names, contact information, device specifics, confidential project details and internal notes are kept private.',
+          h: 'What the website shows',
+          p: 'Anyone who has your tracking code can see that job: its stage, progress, dates, device model or project name, and our updates to you. Names, phone numbers, email addresses and internal notes are not shown. Public figures, such as how many repairs are open, are totals only.',
         },
         {
           h: 'No customer accounts',
-          p: 'Use your tracking ID to see a published service status. Private service details and customer updates require the access key issued separately for your ticket.',
+          p: 'You do not need an account. Keep your tracking code private, and share it only with people you want to see your job.',
         },
         {
           h: 'Storage and security',
-          p: 'Staff records require a signed-in staff session. Private tracking keys are stored as hashes and only provide access to the relevant customer-facing record.',
+          p: 'Staff records need a staff sign-in. Tracking codes are stored in scrambled (hashed) form, and repeated lookups of the same code are limited.',
         },
         {
-          h: 'Removal',
-          p: 'Ask us on WhatsApp and we will hide your job from the public queue immediately, keeping the workshop record intact.',
+          h: 'Your browser and other services',
+          p: 'Your browser remembers your language and game pack on your own device. The map on our contact page is loaded from Google, and messages you send us travel through WhatsApp.',
+        },
+        {
+          h: 'Corrections and removal',
+          p: 'Ask us on WhatsApp if you want your details corrected or removed.',
         },
       ]
     : [
@@ -54,11 +58,12 @@ export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
 
   const si = isPrivacy
     ? [
-        { h: 'අප රැස් කරන දේ', p: 'උපාංගයක් භාරදෙන විට අලුත්වැඩියාව සහ සම්බන්ධ කරගැනීම සඳහා ඔබේ නම, දුරකථන අංකය සහ උපාංග විස්තර සටහන් කරගනිමු. ඊට වැඩි කිසිවක් නොවේ.' },
-        { h: 'අප ප්‍රකාශ කරන දේ', p: 'පොදු සේවා ට්‍රැකර් එකේ පෙන්වන්නේ නිර්නාමික ටිකට් අංකය, වර්ගය, අදියර, ප්‍රමුඛතාව, ප්‍රගතිය සහ සේවා දින පමණි. නම්, දුරකථන අංක, උපාංග විස්තර සහ අභ්‍යන්තර සටහන් පුද්ගලිකයි.' },
-        { h: 'පාරිභෝගික ගිණුම් නැත', p: 'පොදු තත්ත්වය බැලීමට ට්‍රැකින් අංකය භාවිත කරන්න. පුද්ගලික විස්තර බැලීමට ඔබේ ටිකට්පතට නිකුත් කළ ප්‍රවේශ යතුර අවශ්‍යයි.' },
-        { h: 'ගබඩා කිරීම සහ ආරක්ෂාව', p: 'කාර්ය මණ්ඩල වාර්තාවලට ප්‍රවේශ වීමට පුරනය විය යුතුය. පුද්ගලික ප්‍රවේශ යතුරෙන් බැලිය හැක්කේ අදාළ පාරිභෝගික වාර්තාව පමණි.' },
-        { h: 'ඉවත් කිරීම', p: 'WhatsApp හරහා ඉල්ලා සිටින්න, අපි ඔබේ වැඩ පොදු පෝලිමෙන් වහාම සඟවමු.' },
+        { h: 'අප රැස් කරන දේ', p: 'උපාංගයක් භාරදෙන විට, එය අලුත්වැඩියා කර ඔබ හා සම්බන්ධ වීම සඳහා ඔබේ නම, දුරකථන අංකය, ඊමේල් ලිපිනය (ලබා දුන්නොත්) සහ උපාංග විස්තර සටහන් කරගනිමු. මෘදුකාංග ව්‍යාපෘති සඳහා ඔබේ සම්බන්ධතා විස්තර සහ ව්‍යාපෘති තොරතුරු සටහන් කරගනිමු.' },
+        { h: 'වෙබ් අඩවියේ පෙන්වන දේ', p: 'ඔබේ tracking code එක ඇති ඕනෑම කෙනෙකුට එම වැඩෙහි අදියර, ප්‍රගතිය, දින, උපාංග මාදිලිය හෝ ව්‍යාපෘති නම සහ අපගේ යාවත්කාලීන පණිවිඩ බැලිය හැක. නම්, දුරකථන අංක, ඊමේල් ලිපින සහ අභ්‍යන්තර සටහන් නොපෙන්වයි. විවෘත අලුත්වැඩියා ගණන වැනි පොදු සංඛ්‍යා මුළු එකතුවන් පමණි.' },
+        { h: 'පාරිභෝගික ගිණුම් නැත', p: 'ගිණුමක් අවශ්‍ය නැත. ඔබේ tracking code එක රහසිගතව තබාගන්න. වැඩේ තත්ත්වය බැලිය යුතු අයට පමණක් එය ලබා දෙන්න.' },
+        { h: 'ගබඩා කිරීම සහ ආරක්ෂාව', p: 'කාර්ය මණ්ඩල වාර්තා බැලීමට කාර්ය මණ්ඩල පිවිසුමක් අවශ්‍යයි. Tracking code ගබඩා කරන්නේ කියවිය නොහැකි (hashed) ආකාරයෙනි. එකම code එක නැවත නැවත බැලීම සීමා කර ඇත.' },
+        { h: 'ඔබේ බ්‍රවුසරය සහ වෙනත් සේවා', p: 'ඔබේ භාෂාව සහ ක්‍රීඩා පැකේජය ඔබේම උපාංගයේ බ්‍රවුසරයේ මතක තබාගනී. සම්බන්ධ වීමේ පිටුවේ සිතියම Google වෙතින් පූරණය වන අතර, ඔබ අපට යවන පණිවිඩ WhatsApp හරහා යයි.' },
+        { h: 'නිවැරදි කිරීම සහ ඉවත් කිරීම', p: 'ඔබේ විස්තර නිවැරදි කිරීමට හෝ ඉවත් කිරීමට අවශ්‍ය නම් WhatsApp හරහා අපට දන්වන්න.' },
       ]
     : [
         { h: 'අලුත්වැඩියා ඇස්තමේන්තු', p: 'මිල ගණන් රෝග විනිශ්චයෙන් පසු නිකුත් වන අතර දින 14ක් වලංගු වේ. ඔබ අනුමත කරන තෙක් ගාස්තු අය කරන වැඩ ආරම්භ නොකෙරේ.' },
@@ -97,7 +102,7 @@ export function LegalPage({ kind }: { kind: 'privacy' | 'terms' }) {
             </section>
           ))}
           <p className="pt-2 text-[11.5px] text-muted">
-            {site.email} · <a href={`tel:${site.hotline.number}`} className="hover:text-ink hover:underline">{site.hotline.display}</a>
+            {site.email && <>{site.email} · </>}<a href={`tel:${site.hotline.number}`} className="hover:text-ink hover:underline">{site.hotline.display}</a>
           </p>
         </div>
       </div>

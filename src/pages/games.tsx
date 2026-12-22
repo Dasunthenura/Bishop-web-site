@@ -26,7 +26,8 @@ import { useGamePack } from '../lib/game-pack'
 const DEFAULT_ADVANCED: AdvancedGameFilters = { ram: 'any', graphics: 'any', storage: null, yearFrom: null, yearTo: null, category: null, series: null }
 
 export function GamesPage({ slug }: { slug?: string }) {
-  const { games, loading, error, gamesError, gamesSource, refresh, navigate, t } = useApp()
+  const { games, loading, error, gamesError, gamesSource, refresh, navigate, t, lang } = useApp()
+  const L = (en: string, si: string) => lang === 'si' ? si : en
   const { hydrate } = useGamePack()
 
   const [query, setQuery] = useState(() => {
@@ -95,6 +96,8 @@ export function GamesPage({ slug }: { slug?: string }) {
     return [...sameSeries, ...sameCategory].slice(0, 4)
   }, [game, games])
 
+  const catalogFailed = Boolean(gamesError || error)
+
   /* ------------------------------ detail view ----------------------------- */
   if (slug && game) return (
     <div className="wrap py-6 sm:py-9">
@@ -109,10 +112,11 @@ export function GamesPage({ slug }: { slug?: string }) {
         {loading ? <CatalogLoading count={8} /> : (
           <div className="rounded-[22px] border border-line bg-white px-5 py-14 text-center">
             <Gamepad2 size={30} className="mx-auto text-emerald-deep" />
-            <h1 className="mt-3 text-xl font-bold">{t('games.notAvailable')}</h1>
+            <h1 className="mt-3 text-xl font-bold">{t(catalogFailed ? 'games.connectionTitle' : 'games.notAvailable')}</h1>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-body">
-              {gamesError || t('games.unpublished')}
+              {t(catalogFailed ? 'games.connectionBody' : 'games.unpublished')}
             </p>
+            {catalogFailed && <button type="button" className="btn btn-quiet mt-5 mr-2" onClick={() => void refresh()}>{t('games.retry')}</button>}
             <button className="btn btn-primary mt-5" onClick={() => navigate('/store/games')}>{t('games.browseAll')}</button>
           </div>
         )}
@@ -127,14 +131,14 @@ export function GamesPage({ slug }: { slug?: string }) {
   return (
     <div className="wrap py-6 sm:py-9">
       <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs text-muted">
-        <button onClick={() => navigate('/')} className="hover:text-emerald-deep">Home</button>
+        <button onClick={() => navigate('/')} className="hover:text-emerald-deep">{t('nav.home')}</button>
         <ChevronRight size={13} />
-        <button onClick={() => navigate('/store')} className="hover:text-emerald-deep">Store</button>
+        <button onClick={() => navigate('/store')} className="hover:text-emerald-deep">{t('nav.store')}</button>
         <ChevronRight size={13} />
         <span className="font-semibold text-slate-900">{t('games.breadcrumb')}</span>
       </nav>
 
-      <GameHero onRequest={openRequest} gamesCount={games.length} />
+      <GameHero onRequest={openRequest} gamesCount={games.length} hasGames={loading || games.length > 0} />
 
       {gamesSource === 'preview' && (
         <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11.5px] font-semibold text-amber-900">
@@ -165,8 +169,10 @@ export function GamesPage({ slug }: { slug?: string }) {
             <p className="eyebrow">{t('games.catalog')}</p>
             <h2 id="catalog-heading" className="mt-1 text-2xl font-bold">{t('games.allTitles')}</h2>
             <p className="mt-1 text-sm text-slate-body">
-              {loading ? t('games.loading') : `${matching.length} ${matching.length === 1 ? 'title' : 'titles'}${matching.length !== games.length ? ` of ${games.length}` : ''}`}
-              {activeFilterCount > 0 && <span className="text-muted"> · {activeFilterCount} filter{activeFilterCount > 1 ? 's' : ''} active</span>}
+              {loading ? t('games.loading') : matching.length !== games.length
+                ? L(`${matching.length} of ${games.length} titles`, `ක්‍රීඩා ${games.length} න් ${matching.length}ක්`)
+                : L(`${matching.length} ${matching.length === 1 ? 'title' : 'titles'}`, `ක්‍රීඩා ${matching.length}ක්`)}
+              {activeFilterCount > 0 && <span className="text-muted"> · {L(`${activeFilterCount} filter${activeFilterCount > 1 ? 's' : ''} active`, `පෙරහන් ${activeFilterCount}ක් යොදා ඇත`)}</span>}
             </p>
           </div>
           <p className="max-w-xs text-[11.5px] leading-4 text-muted">
@@ -177,7 +183,7 @@ export function GamesPage({ slug }: { slug?: string }) {
         {loading && games.length === 0 ? (
           <CatalogLoading />
         ) : showDisconnected ? (
-          <CatalogDisconnected message={gamesError || error || 'The catalog service did not respond.'} onRetry={() => void refresh()} />
+          <CatalogDisconnected message={L('The catalog service did not respond.', 'නාමාවලි සේවාවෙන් පිළිතුරක් නොලැබුණි.')} onRetry={() => void refresh()} />
         ) : showEmpty ? (
           <CatalogEmpty onRequest={openRequest} isPreview={gamesSource === 'preview'} />
         ) : matching.length === 0 ? (
@@ -191,7 +197,7 @@ export function GamesPage({ slug }: { slug?: string }) {
             {matching.length > limit && (
               <div className="mt-6 text-center">
                 <button type="button" className="btn btn-quiet" onClick={() => setLimit(value => value + 20)}>
-                  Load more games ({matching.length - limit} remaining)
+                  {L(`Load more games (${matching.length - limit} remaining)`, `තවත් ක්‍රීඩා පෙන්වන්න (${matching.length - limit}ක් ඉතිරියි)`)}
                 </button>
               </div>
             )}
@@ -199,7 +205,7 @@ export function GamesPage({ slug }: { slug?: string }) {
         )}
       </section>
 
-      {!showDisconnected && (
+      {!showDisconnected && !showEmpty && (
         <div className="mt-8 grid gap-5">
           <BudgetFinder games={games} onOpenGame={(target) => navigate(`/store/games/${target}`)} />
           <PcCheck games={games} onOpenGame={(target) => navigate(`/store/games/${target}`)} />
@@ -216,7 +222,7 @@ export function GamesPage({ slug }: { slug?: string }) {
           <p className="mt-1 text-sm text-slate-body">{t('games.compatibilityLead')}</p>
         </div>
         <a className="btn btn-whatsapp" href={waGameLink('Hello Bishop Technologies, I would like help checking PC compatibility for a game.')} target="_blank" rel="noreferrer">
-          <MessageCircle size={16} /> Ask for compatibility help
+          <MessageCircle size={16} /> {L('Ask for compatibility help', 'ගැළපුම ගැන විමසන්න')}
         </a>
       </div>
 

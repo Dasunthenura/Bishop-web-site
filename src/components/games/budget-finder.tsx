@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { PiggyBank, RefreshCw, Sparkles, Trash2 } from 'lucide-react'
 import type { CatalogGame } from '../../lib/supabase'
 import { useApp } from '../../lib/store'
-import { gameStorageGb, moneyLkr, recommendForBudget, type BudgetRecommendation } from '../../lib/game-logic'
+import { gamePackTotals, gameStorageGb, moneyLkr, recommendForBudget, type BudgetRecommendation } from '../../lib/game-logic'
 import { gamePriceLabel } from '../../lib/game-catalog'
 import { GAME_CATEGORIES } from '../../lib/game-catalog'
 import { useGamePack } from '../../lib/game-pack'
@@ -31,14 +31,27 @@ export function BudgetFinder({ games, onOpenGame }: { games: CatalogGame[]; onOp
   )
 
   const run = () => {
-    const pool = excluded.length ? games.filter(game => !excluded.includes(game.slug)) : games
+    // A fresh request starts over, so titles swapped or removed earlier can come back.
+    setExcluded([])
     const filtered = storage.trim()
-      ? pool.filter((game) => {
+      ? games.filter((game) => {
         const required = gameStorageGb(game)
         return required == null || required <= Number(storage)
       })
-      : pool
+      : games
     setResult(recommendForBudget(filtered, budget, genres))
+  }
+
+  const removeOne = (slug: string) => {
+    const removed = result?.selected.find(game => game.slug === slug)
+    if (!result || !removed) return
+    setExcluded([...excluded, slug])
+    const selected = result.selected.filter(game => game.slug !== slug)
+    const totals = gamePackTotals(selected)
+    setResult({
+      ...result, selected, total: totals.totalPrice, remaining: result.remaining + Number(removed.selling_price_lkr || 0),
+      knownStorageGb: totals.knownStorageGb, unknownStorage: totals.unknownStorage, fitsFully: selected.length > 0,
+    })
   }
 
   const replaceOne = (slug: string) => {
@@ -72,10 +85,10 @@ export function BudgetFinder({ games, onOpenGame }: { games: CatalogGame[]; onOp
             {L('Pick a budget and we will suggest combinations of installation services that fit inside it — at the real published prices.', 'අයවැයක් තෝරන්න. ප්‍රකාශිත සත්‍ය මිල ගණන් අනුව ගැළපෙන ස්ථාපන සේවා එකතුවක් අපි යෝජනා කරන්නෙමු.')}
           </p>
         </div>
-        <span className="pill pill-mint">{L('No hidden discounts · final price confirmed on WhatsApp', 'සැඟවුණු වට්ටම් නැත · අවසන් මිල WhatsApp හරහා තහවුරු කරයි')}</span>
+        <span className="pill pill-mint whitespace-normal">{L('No hidden discounts · final price confirmed on WhatsApp', 'සැඟවුණු වට්ටම් නැත · අවසන් මිල WhatsApp හරහා තහවුරු කරයි')}</span>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.15fr]">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         <div className="space-y-4">
           <div>
             <p className="label">{L('Quick budget', 'ඉක්මන් අයවැය')}</p>
@@ -97,7 +110,7 @@ export function BudgetFinder({ games, onOpenGame }: { games: CatalogGame[]; onOp
                 onClick={() => document.getElementById('custom-budget')?.focus()}
                 className={`chip ${custom && !BUDGET_STEPS.includes(budget) ? 'chip-active' : ''}`}
               >
-                Custom Budget
+                {L('Custom budget', 'වෙනත් අයවැයක්')}
               </button>
             </div>
             <label className="sr-only" htmlFor="custom-budget">{L('Custom budget in rupees', 'රුපියල්වලින් අභිරුචි අයවැය')}</label>
@@ -154,7 +167,7 @@ export function BudgetFinder({ games, onOpenGame }: { games: CatalogGame[]; onOp
             </button>
             {excluded.length > 0 && (
               <button type="button" className="btn btn-ghost" onClick={() => { setExcluded([]); run() }}>
-                <RefreshCw size={15} /> Reset swaps
+                <RefreshCw size={15} /> {L('Reset swaps', 'මාරු කිරීම් යළි සකසන්න')}
               </button>
             )}
           </div>
@@ -172,8 +185,8 @@ export function BudgetFinder({ games, onOpenGame }: { games: CatalogGame[]; onOp
           ) : result.selected.length === 0 ? (
             <div className="grid h-full min-h-[220px] place-items-center px-4 text-center">
               <div>
-                <p className="text-sm font-semibold">{L('Nothing fits', 'ගැළපෙන දෙයක් නැත')} {moneyLkr(budget)} {L('yet.', 'තවම.')}</p>
-                <p className="mt-1 text-[12.5px] text-slate-body">{L('The cheapest installation service is', 'අඩුම ස්ථාපන සේවා ගාස්තුව')} {moneyLkr(100)}. {L('Raise the budget or clear genre filters.', 'අයවැය වැඩි කරන්න හෝ ප්‍රභේද පෙරහන් ඉවත් කරන්න.')}</p>
+                <p className="text-sm font-semibold">{excluded.length ? L('Every suggestion was removed.', 'සියලු යෝජනා ඉවත් කර ඇත.') : <>{L('Nothing fits', 'ගැළපෙන දෙයක් නැත')} {moneyLkr(budget)} {L('yet.', 'තවම.')}</>}</p>
+                <p className="mt-1 text-[12.5px] text-slate-body">{excluded.length ? L('Press Recommend games to start again.', 'නැවත ආරම්භ කිරීමට “ක්‍රීඩා යෝජනා කරන්න” ඔබන්න.') : <>{L('The cheapest installation service is', 'අඩුම ස්ථාපන සේවා ගාස්තුව')} {moneyLkr(100)}. {L('Raise the budget or clear genre filters.', 'අයවැය වැඩි කරන්න හෝ ප්‍රභේද පෙරහන් ඉවත් කරන්න.')}</>}</p>
               </div>
             </div>
           ) : (
@@ -188,14 +201,16 @@ export function BudgetFinder({ games, onOpenGame }: { games: CatalogGame[]; onOp
                     {game.cover_url
                       ? <img src={game.cover_url} alt="" className="h-10 w-8 rounded object-cover" loading="lazy" />
                       : <span className="grid h-10 w-8 place-items-center rounded bg-mist text-[9px] text-muted">n/a</span>}
-                    <button type="button" className="min-w-0 flex-1 truncate text-left font-semibold hover:text-emerald-deep" onClick={() => onOpenGame?.(game.slug)}>
-                      {game.title}
+                    <div className="min-w-0 flex-1">
+                      <button type="button" className="block break-words text-left font-semibold leading-5 hover:text-emerald-deep" onClick={() => onOpenGame?.(game.slug)}>
+                        {game.title}
+                      </button>
+                      <span className="font-tabular text-[13px] font-bold">{gamePriceLabel(game.selling_price_lkr)}</span>
+                    </div>
+                    <button type="button" className="chip h-7 shrink-0 px-2 text-[11px]" onClick={() => replaceOne(game.slug)} title={L('Swap for another title', 'වෙනත් ක්‍රීඩාවකින් මාරු කරන්න')} aria-label={L(`Swap ${game.title} for another title`, `${game.title} වෙනුවට වෙනත් ක්‍රීඩාවක් යොදන්න`)}>
+                      <RefreshCw size={12} /> <span className="hidden sm:inline">{L('Swap', 'මාරු කරන්න')}</span>
                     </button>
-                    <span className="font-tabular text-[13px] font-bold">{gamePriceLabel(game.selling_price_lkr)}</span>
-                    <button type="button" className="chip h-7 px-2 text-[11px]" onClick={() => replaceOne(game.slug)} title={L('Swap for another title', 'වෙනත් ක්‍රීඩාවකින් මාරු කරන්න')}>
-                      <RefreshCw size={12} /> Swap
-                    </button>
-                    <button type="button" className="grid h-7 w-7 place-items-center rounded-full bg-mist text-muted hover:text-red-600" aria-label={`${L('Remove', 'ඉවත් කරන්න')} ${game.title} ${L('from recommendation', 'නිර්දේශයෙන්')}`} onClick={() => replaceOne(game.slug)}>
+                    <button type="button" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-mist text-muted hover:text-red-600" aria-label={`${L('Remove', 'ඉවත් කරන්න')} ${game.title} ${L('from recommendation', 'නිර්දේශයෙන්')}`} onClick={() => removeOne(game.slug)}>
                       <Trash2 size={13} />
                     </button>
                   </li>
@@ -212,11 +227,11 @@ export function BudgetFinder({ games, onOpenGame }: { games: CatalogGame[]; onOp
                 )}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" className="btn btn-accent btn-sm flex-1" onClick={() => result.selected.forEach(game => { if (!isInPack(game.slug)) toggle(game) })}>
+                <button type="button" className="btn btn-accent btn-sm flex-1 whitespace-normal text-center" onClick={() => result.selected.forEach(game => { if (!isInPack(game.slug)) toggle(game) })}>
                   {L('Add all to Game Pack', 'සියල්ල ක්‍රීඩා පැකේජයට එක් කරන්න')}
                 </button>
                 <button type="button" className="btn btn-quiet btn-sm" onClick={run}>
-                  <RefreshCw size={14} /> Recalculate
+                  <RefreshCw size={14} /> {L('Recalculate', 'නැවත ගණනය')}
                 </button>
               </div>
             </div>

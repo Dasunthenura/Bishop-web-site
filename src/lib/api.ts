@@ -1,6 +1,6 @@
 import type { Product, Project, Pulse } from './types'
 import type { AdminTrackingTicket, PrivateTrackingTicket, TicketDraft, TrackingTicket } from './tracking-model'
-import { cloudTrackingLookup, supabaseConfigured, type CatalogGame } from './supabase'
+import { cloudTrackingLookup, supabaseConfigured, TrackingNotFoundError, type CatalogGame } from './supabase'
 
 export type SiteSnapshot = {
   tickets: TrackingTicket[]
@@ -41,7 +41,10 @@ export const fetchSite = () => api<SiteSnapshot>('/site')
 export async function lookupTicket(ref: string, signal?: AbortSignal): Promise<TrackingTicket> {
   if (supabaseConfigured) {
     try { return await cloudTrackingLookup(ref) }
-    catch (error) { throw new ApiError(/too many lookups/i.test(error instanceof Error ? error.message : '') ? 429 : 404, error instanceof Error ? error.message : 'Tracking lookup failed.') }
+    catch (error) {
+      // 404 only when the database answered with no record; network and database failures are 503.
+      throw new ApiError(error instanceof TrackingNotFoundError ? 404 : 503, error instanceof Error ? error.message : 'Tracking lookup failed.')
+    }
   }
   return api<TrackingTicket>('/tracking?ref=' + encodeURIComponent(ref), 'GET', undefined, signal)
 }

@@ -35,7 +35,7 @@ export function GamePackDock({ onBrowse }: { onBrowse?: () => void }) {
     if (totals.unknownStorage === 0) return L(`Known storage requirement: ${totals.knownStorageGb} GB`, `තහවුරු කළ ගබඩා අවශ්‍යතාව: ${totals.knownStorageGb} GB`)
     if (totals.knownStorageGb === 0) return L(`Storage not verified for all ${totals.unknownStorage} selected game(s)`, `තෝරාගත් ක්‍රීඩා ${totals.unknownStorage} සඳහා ගබඩා ඉඩ තහවුරු කර නැත`)
     return L(`Known storage: ${totals.knownStorageGb} GB · ${totals.unknownStorage} game(s) not verified yet`, `තහවුරු කළ ගබඩාව: ${totals.knownStorageGb} GB · ක්‍රීඩා ${totals.unknownStorage} තවම තහවුරු කර නැත`)
-  }, [totals])
+  }, [totals, lang])
 
   return (
     <>
@@ -78,11 +78,11 @@ export function GamePackDock({ onBrowse }: { onBrowse?: () => void }) {
                         ? <img src={game.cover_url} alt="" className="h-11 w-9 rounded object-cover" loading="lazy" />
                         : <span className="grid h-11 w-9 place-items-center rounded bg-white text-[10px] text-muted">n/a</span>}
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{game.title}</span>
+                        <span className="line-clamp-2 font-semibold leading-5">{game.title}</span>
                         <span className="block text-[11px] text-muted">{game.release_year || 'PC'} · {game.price_tier === 'modern' ? L('Modern', 'නවීන') : L('Classic', 'පැරණි')}</span>
+                        <span className="block font-tabular text-[13px] font-bold">{gamePriceLabel(game.selling_price_lkr)}</span>
                       </span>
-                      <span className="font-tabular font-bold">{gamePriceLabel(game.selling_price_lkr)}</span>
-                      <button type="button" onClick={() => remove(game.slug)} aria-label={`Remove ${game.title}`} className="grid h-8 w-8 place-items-center rounded-full bg-white text-muted hover:text-red-600">
+                      <button type="button" onClick={() => remove(game.slug)} aria-label={L(`Remove ${game.title}`, `${game.title} ඉවත් කරන්න`)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-muted hover:text-red-600">
                         <Minus size={14} />
                       </button>
                     </li>
@@ -105,7 +105,7 @@ export function GamePackDock({ onBrowse }: { onBrowse?: () => void }) {
                         min={0}
                         inputMode="numeric"
                         className="field min-h-10 py-1.5 text-sm"
-                        placeholder="e.g. 500"
+                        placeholder={L('e.g. 500', 'උදා: 500')}
                         value={budgetDraft}
                         onChange={(event) => setBudgetDraft(event.target.value)}
                       />
@@ -118,7 +118,7 @@ export function GamePackDock({ onBrowse }: { onBrowse?: () => void }) {
                     </div>
                     {budget != null && (
                       <p className="mt-2 text-[12px]">
-                        Budget {moneyLkr(budget)} ·{' '}
+                        {L('Budget', 'අයවැය')} {moneyLkr(budget)} ·{' '}
                         <b className={remaining === 0 ? 'text-emerald-deep' : 'text-ink'}>
                           {remaining === 0 ? L('fully used', 'සම්පූර්ණයෙන් භාවිතයි') : `${moneyLkr(remaining ?? 0)} ${L('remaining', 'ඉතිරි')}`}
                         </b>
@@ -132,7 +132,7 @@ export function GamePackDock({ onBrowse }: { onBrowse?: () => void }) {
 
             <div className="flex flex-wrap gap-2 border-t border-line px-5 py-4">
               <a
-                className="btn btn-whatsapp flex-1"
+                className="btn btn-whatsapp flex-1 basis-full whitespace-normal text-center sm:basis-0"
                 href={waGameLink(buildGamePackMessage(games))}
                 target="_blank"
                 rel="noreferrer"

@@ -19,16 +19,16 @@ export default function ContactPage() {
       icon: MessageSquare,
       title: 'WhatsApp',
       note: lang === 'si' ? 'වේගවත්ම මාර්ගය — ඡායාරූප යැවිය හැක' : 'Fastest route — send photos of the fault',
-      href: waLink(t('cta.button')),
+      href: waLink(t('cta.message')),
       accent: true,
     },
-    {
+    ...(site.email ? [{
       icon: Mail,
-      title: 'Email',
+      title: lang === 'si' ? 'විද්‍යුත් තැපෑල' : 'Email',
       value: site.email,
       note: lang === 'si' ? 'ව්‍යාපාරික විමසුම් සහ ලේඛන' : 'Business enquiries and documents',
       href: `mailto:${site.email}`,
-    },
+    }] : []),
   ]
 
   return (
@@ -44,7 +44,7 @@ export default function ContactPage() {
 
       <div className="bg-mist/40 pb-14 pt-8 sm:pb-20 sm:pt-10">
         <div className="wrap">
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <div className={`grid grid-cols-1 gap-3.5 ${channels.length > 2 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'}`}>
             {channels.map((channel, i) => {
               const inner = (
                 <>
@@ -134,7 +134,7 @@ export default function ContactPage() {
                 <SectionHead eyebrow={t('home.processTitle')} title={t('pillars.trackerTitle')} />
                 <p className="-mt-4 flex-1 text-[14px] leading-relaxed text-slate-body">{t('pillars.trackerBody')}</p>
                 <div className="mt-4 flex flex-col gap-2">
-                  <a href={waLink(t('cta.button'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp whitespace-normal text-center">
+                  <a href={waLink(t('cta.message'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp whitespace-normal text-center">
                     <WhatsAppIcon size={17} />
                     {t('cta.button')}
                   </a>

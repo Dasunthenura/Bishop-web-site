@@ -42,7 +42,8 @@ type FixtureGame = {
 }
 
 async function loadFixture(): Promise<FixtureGame[]> {
-  const module = await import('../../scripts/fixtures/bishop-pc-games.json', { with: { type: 'json' } })
+  // No import attribute: Vite serves JSON as a JS module in development.
+  const module = await import('../../scripts/fixtures/bishop-pc-games.json')
   return (module.default ?? module) as FixtureGame[]
 }
 

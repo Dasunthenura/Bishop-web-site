@@ -208,10 +208,10 @@ export function gamePackTotals(games: CatalogGame[]): GamePackTotals {
 
 export const moneyLkr = (value: number) => `Rs. ${Math.round(value).toLocaleString('en-LK')}`
 
-export function gameAvailabilityLabel(game: CatalogGame): string {
-  if (game.availability === 'in_stock') return 'Available to inquire'
-  if (game.availability === 'out_of_stock') return 'Currently unavailable'
-  return 'Check availability'
+export function gameAvailabilityLabel(game: CatalogGame, lang: 'en' | 'si' = 'en'): string {
+  if (game.availability === 'in_stock') return lang === 'si' ? 'විමසිය හැක' : 'Available to inquire'
+  if (game.availability === 'out_of_stock') return lang === 'si' ? 'දැනට නොමැත' : 'Currently unavailable'
+  return lang === 'si' ? 'ලබාගත හැකිදැයි විමසන්න' : 'Check availability'
 }
 
 /* --------------------------- WhatsApp messages -------------------------- */

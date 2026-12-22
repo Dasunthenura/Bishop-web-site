@@ -48,7 +48,7 @@ function NotFound() {
 }
 
 function Router() {
-  const { route, error, refresh } = useApp()
+  const { route, error, refresh, t } = useApp()
 
   // ---- homepage boot loading screen -------------------------------------
   // The static black overlay (in index.html) shows on the initial homepage
@@ -139,7 +139,7 @@ function Router() {
 
   return (
     <>
-      {error && <div role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950">{error}<button type="button" className="ml-3 font-semibold underline" onClick={() => void refresh()}>Retry</button></div>}
+      {error && <div role="status" className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-sm text-amber-950">{t('app.loadError')}<button type="button" className="ml-3 font-semibold underline" onClick={() => void refresh()}>{t('games.retry')}</button></div>}
       <Suspense fallback={<PageFallback />}>
         <main key={route.name} className="page-enter pb-[calc(62px+env(safe-area-inset-bottom))] md:pb-0">{page}</main>
       </Suspense>
@@ -152,7 +152,7 @@ function FloatingWhatsApp() {
   if (route.name === 'admin') return null
   return (
     <a
-      href={waLink(t('cta.button'))}
+      href={waLink(t('cta.message'))}
       target="_blank"
       rel="noopener noreferrer"
       className="fixed bottom-6 right-6 z-40 hidden place-items-center rounded-full bg-[#128c4a] text-white shadow-[0_16px_32px_-12px_rgba(18,140,74,.85)] transition-transform duration-300 hover:scale-105 active:scale-95 md:grid"

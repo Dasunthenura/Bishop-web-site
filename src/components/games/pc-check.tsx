@@ -18,10 +18,10 @@ const GPU_SUGGESTIONS = [
 ]
 
 const STATUS_META = {
-  recommended: { label: 'Meets recommended', className: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: ThumbsUp },
-  minimum: { label: 'Meets minimum', className: 'bg-amber-100 text-amber-900 border-amber-200', icon: Gauge },
-  below: { label: 'Below minimum', className: 'bg-red-100 text-red-800 border-red-200', icon: ThumbsDown },
-  unknown: { label: 'Insufficient information', className: 'bg-slate-100 text-slate-600 border-slate-200', icon: Info },
+  recommended: { en: 'Meets recommended', si: 'නිර්දේශිත මට්ටමට ගැළපේ', className: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: ThumbsUp },
+  minimum: { en: 'Meets minimum', si: 'අවම මට්ටමට ගැළපේ', className: 'bg-amber-100 text-amber-900 border-amber-200', icon: Gauge },
+  below: { en: 'Below minimum', si: 'අවම මට්ටමට වඩා අඩුයි', className: 'bg-red-100 text-red-800 border-red-200', icon: ThumbsDown },
+  unknown: { en: 'Insufficient information', si: 'තොරතුරු ප්‍රමාණවත් නැත', className: 'bg-slate-100 text-slate-600 border-slate-200', icon: Info },
 } as const
 
 /**
@@ -31,7 +31,8 @@ const STATUS_META = {
  */
 export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGame?: (slug: string) => void }) {
   const { toggle, isInPack } = useGamePack()
-  const { t } = useApp()
+  const { t, lang } = useApp()
+  const L = (en: string, si: string) => lang === 'si' ? si : en
   const [checked, setChecked] = useState(false)
   const [spec, setSpec] = useState<PcSpecification>({
     form: 'desktop',
@@ -48,8 +49,8 @@ export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGam
   const patch = (partial: Partial<PcSpecification>) => setSpec(current => ({ ...current, ...partial }))
 
   const results = useMemo<CompatibilityResult[]>(
-    () => (checked ? games.map(game => evaluateCompatibility(game, spec)) : []),
-    [checked, games, spec],
+    () => (checked ? games.map(game => evaluateCompatibility(game, spec, lang)) : []),
+    [checked, games, spec, lang],
   )
 
   const grouped = useMemo(() => ({
@@ -100,7 +101,7 @@ export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGam
         <fieldset className="sm:col-span-1">
           <legend className="label">{t('games.pcDeviceType')}</legend>
           <div className="flex gap-1.5">
-            {([['desktop', 'Desktop', Monitor], ['laptop', 'Laptop', Laptop]] as const).map(([value, label, Icon]) => (
+            {([['desktop', L('Desktop', 'ඩෙස්ක්ටොප්'), Monitor], ['laptop', L('Laptop', 'ලැප්ටොප්'), Laptop]] as const).map(([value, label, Icon]) => (
               <button
                 key={value}
                 type="button"
@@ -119,13 +120,13 @@ export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGam
           <select id="pc-brand" className={inputClass} value={spec.cpuBrand} onChange={(event) => patch({ cpuBrand: event.target.value as PcSpecification['cpuBrand'] })}>
             <option value="intel">Intel</option>
             <option value="amd">AMD</option>
-            <option value="other">Other</option>
+            <option value="other">{L('Other', 'වෙනත්')}</option>
           </select>
         </div>
 
         <div>
           <label className="label" htmlFor="pc-cpu">{t('games.pcCpuModel')}</label>
-          <input id="pc-cpu" list="cpu-suggestions" className={inputClass} required placeholder="e.g. Ryzen 5 3600" value={spec.cpuModel} onChange={(event) => patch({ cpuModel: event.target.value })} />
+          <input id="pc-cpu" list="cpu-suggestions" className={inputClass} required placeholder={L('e.g. Ryzen 5 3600', 'උදා: Ryzen 5 3600')} value={spec.cpuModel} onChange={(event) => patch({ cpuModel: event.target.value })} />
           <datalist id="cpu-suggestions">{CPU_SUGGESTIONS.map(model => <option key={model} value={model} />)}</datalist>
         </div>
 
@@ -136,7 +137,7 @@ export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGam
 
         <div>
           <label className="label" htmlFor="pc-gpu">{t('games.pcGraphicsCard')}</label>
-          <input id="pc-gpu" list="gpu-suggestions" className={inputClass} required placeholder="e.g. GTX 1060" value={spec.gpuModel} onChange={(event) => patch({ gpuModel: event.target.value })} />
+          <input id="pc-gpu" list="gpu-suggestions" className={inputClass} required placeholder={L('e.g. GTX 1060', 'උදා: GTX 1060')} value={spec.gpuModel} onChange={(event) => patch({ gpuModel: event.target.value })} />
           <datalist id="gpu-suggestions">{GPU_SUGGESTIONS.map(model => <option key={model} value={model} />)}</datalist>
         </div>
 
@@ -146,31 +147,31 @@ export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGam
         </div>
 
         <fieldset>
-          <legend className="label">Graphics type</legend>
+          <legend className="label">{L('Graphics type', 'ග්‍රැෆික්ස් වර්ගය')}</legend>
           <div className="flex gap-1.5">
             {(['integrated', 'dedicated'] as const).map(value => (
               <button key={value} type="button" aria-pressed={spec.graphicsType === value} onClick={() => patch({ graphicsType: value })} className={`chip flex-1 justify-center capitalize ${spec.graphicsType === value ? 'chip-active' : ''}`}>
-                {value}
+                {value === 'integrated' ? L('Integrated', 'අන්තර්ගත') : L('Dedicated', 'වෙනම කාඩ්පත')}
               </button>
             ))}
           </div>
         </fieldset>
 
         <div>
-          <label className="label" htmlFor="pc-storage">Available storage (GB)</label>
+          <label className="label" htmlFor="pc-storage">{L('Available storage (GB)', 'හිස් ගබඩා ඉඩ (GB)')}</label>
           <input id="pc-storage" type="number" min={0} className={inputClass} placeholder="e.g. 60" value={spec.storageGb ?? ''} onChange={(event) => patch({ storageGb: event.target.value ? Number(event.target.value) : null })} />
         </div>
 
         <div>
-          <label className="label" htmlFor="pc-os">Operating system</label>
+          <label className="label" htmlFor="pc-os">{L('Operating system', 'මෙහෙයුම් පද්ධතිය')}</label>
           <select id="pc-os" className={inputClass} value={spec.os} onChange={(event) => patch({ os: event.target.value })}>
             {['Windows 7', 'Windows 8.1', 'Windows 10', 'Windows 11', 'macOS', 'Linux'].map(os => <option key={os}>{os}</option>)}
           </select>
         </div>
 
-        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
-          <button type="submit" className="btn btn-primary"><Gauge size={16} /> Find Compatible Games</button>
-          {checked && <button type="button" className="btn btn-ghost" onClick={() => setChecked(false)}>Clear results</button>}
+        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
+          <button type="submit" className="btn btn-primary whitespace-normal text-center"><Gauge size={16} /> {L('Find compatible games', 'ගැළපෙන ක්‍රීඩා සොයන්න')}</button>
+          {checked && <button type="button" className="btn btn-ghost" onClick={() => setChecked(false)}>{L('Clear results', 'ප්‍රතිඵල මකන්න')}</button>}
         </div>
       </form>
 
@@ -179,34 +180,34 @@ export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGam
           <div className="flex flex-wrap gap-2">
             {(['recommended', 'minimum', 'below', 'unknown'] as const).map(status => (
               <span key={status} className={`pill border ${STATUS_META[status].className}`}>
-                {STATUS_META[status].label}: {grouped[status].length}
+                {STATUS_META[status][lang]}: {grouped[status].length}
               </span>
             ))}
           </div>
 
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
             {(['recommended', 'minimum', 'below', 'unknown'] as const).map(status => (
               <div key={status} className={`rounded-2xl border p-4 ${STATUS_META[status].className}`}>
                 <h3 className="flex items-center gap-2 text-sm font-bold">
                   {(() => { const Icon = STATUS_META[status].icon; return <Icon size={15} /> })()}
-                  {STATUS_META[status].label} ({grouped[status].length})
+                  {STATUS_META[status][lang]} ({grouped[status].length})
                 </h3>
                 {grouped[status].length === 0 ? (
-                  <p className="mt-2 text-[12.5px] opacity-80">No titles in this bucket.</p>
+                  <p className="mt-2 text-[12.5px] opacity-80">{L('No titles here.', 'මෙහි ක්‍රීඩා නැත.')}</p>
                 ) : (
                   <ul className="mt-2 space-y-1.5">
                     {grouped[status].slice(0, 8).map(({ game, reasons }) => (
                       <li key={game.slug} className="rounded-lg bg-white/70 p-2">
                         <div className="flex items-center justify-between gap-2">
-                          <button type="button" className="truncate text-[13px] font-semibold hover:underline" onClick={() => onOpenGame?.(game.slug)}>{game.title}</button>
+                          <button type="button" className="min-w-0 truncate text-left text-[13px] font-semibold hover:underline" onClick={() => onOpenGame?.(game.slug)}>{game.title}</button>
                           <button type="button" className="chip h-7 shrink-0 px-2 text-[11px]" onClick={() => { if (!isInPack(game.slug)) toggle(game) }}>
-                            {isInPack(game.slug) ? 'Added' : 'Add'}
+                            {isInPack(game.slug) ? L('Added', 'එක් කළා') : L('Add', 'එක් කරන්න')}
                           </button>
                         </div>
                         <p className="mt-1 line-clamp-2 text-[11.5px] leading-4 opacity-80">{reasons[0]}</p>
                       </li>
                     ))}
-                    {grouped[status].length > 8 && <li className="text-[11.5px] opacity-70">+ {grouped[status].length - 8} more</li>}
+                    {grouped[status].length > 8 && <li className="text-[11.5px] opacity-70">{L(`+ ${grouped[status].length - 8} more`, `+ තවත් ${grouped[status].length - 8}ක්`)}</li>}
                   </ul>
                 )}
               </div>
@@ -215,12 +216,12 @@ export function PcCheck({ games, onOpenGame }: { games: CatalogGame[]; onOpenGam
 
           {grouped.below.length > 0 && (
             <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-              <h3 className="flex items-center gap-2 text-sm font-bold text-amber-950"><TriangleAlert size={15} /> Suggestions for your PC</h3>
+              <h3 className="flex items-center gap-2 text-sm font-bold text-amber-950"><TriangleAlert size={15} /> {L('Suggestions for your PC', 'ඔබේ PC එක සඳහා යෝජනා')}</h3>
               <ul className="mt-2 space-y-1 text-[13px] text-amber-950/85">
                 {grouped.below.slice(0, 3).flatMap(item => item.suggestions).slice(0, 4).map((suggestion, index) => <li key={index}>• {suggestion}</li>)}
               </ul>
-              <a className="btn btn-whatsapp btn-sm mt-3" href={waGameLink(upgradeMessage())} target="_blank" rel="noreferrer">
-                <MessageCircle size={15} /> Ask Bishop Technologies About an Upgrade
+              <a className="btn btn-whatsapp btn-sm mt-3 whitespace-normal text-center" href={waGameLink(upgradeMessage())} target="_blank" rel="noreferrer">
+                <MessageCircle size={15} /> {L('Ask Bishop Technologies about an upgrade', 'Upgrade එකක් ගැන Bishop Technologies වෙතින් විමසන්න')}
               </a>
             </div>
           )}

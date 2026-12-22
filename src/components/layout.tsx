@@ -11,6 +11,7 @@ const navItems = [
   { labelKey: 'nav.track', path: '/track' },
   { labelKey: 'nav.store', path: '/store' },
   { labelKey: 'nav.repair', path: '/repair' },
+  { labelKey: 'nav.contact', path: '/contact' },
 ] as const
 
 export function Header() {
@@ -112,7 +113,7 @@ export function Header() {
               type="button"
               onClick={() => setMenuOpen(true)}
               className="grid h-11 w-11 place-items-center rounded-full border border-line bg-white text-ink transition-transform active:scale-95 xl:hidden"
-              aria-label="Open menu"
+              aria-label={t('nav.menu')}
               aria-expanded={menuOpen}
             >
               <Menu size={19} strokeWidth={2.1} />
@@ -150,7 +151,7 @@ function MobileMenu() {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label={t('nav.menu')}
         className={`absolute inset-x-0 top-0 max-h-dvh origin-top overflow-y-auto overscroll-contain rounded-b-[26px] bg-white p-5 pb-7 pt-[max(1.25rem,env(safe-area-inset-top))] shadow-2xl transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
           menuOpen ? 'translate-y-0' : '-translate-y-full'
         }`}
@@ -217,7 +218,7 @@ export function Footer({ className = '' }: { className?: string }) {
             <p className="mt-4 max-w-[260px] text-[13px] leading-relaxed text-white/55">{t('footer.tagline')}</p>
             <div className="mt-5 flex items-center gap-2">
               <a
-                href={waLink(t('cta.button'))}
+                href={waLink(t('cta.message'))}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/20"
@@ -232,13 +233,15 @@ export function Footer({ className = '' }: { className?: string }) {
               >
                 <Phone size={15} />
               </a>
-              <a
-                href={`mailto:${site.email}`}
-                className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/20"
-                aria-label="Email"
-              >
-                <Mail size={15} />
-              </a>
+              {site.email && (
+                <a
+                  href={`mailto:${site.email}`}
+                  className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-white/85 transition hover:bg-white/20"
+                  aria-label="Email"
+                >
+                  <Mail size={15} />
+                </a>
+              )}
             </div>
           </div>
 
@@ -278,10 +281,12 @@ export function Footer({ className = '' }: { className?: string }) {
                 <Phone size={15} className="mt-0.5 shrink-0 text-emerald-bright" />
                 <a href={`tel:${site.hotline.number}`} className="hover:text-white">{site.hotline.display}</a>
               </li>
-              <li className="flex gap-2.5">
-                <Mail size={15} className="mt-0.5 shrink-0 text-emerald-bright" />
-                <a href={`mailto:${site.email}`} className="break-all hover:text-white">{site.email}</a>
-              </li>
+              {site.email && (
+                <li className="flex gap-2.5">
+                  <Mail size={15} className="mt-0.5 shrink-0 text-emerald-bright" />
+                  <a href={`mailto:${site.email}`} className="break-all hover:text-white">{site.email}</a>
+                </li>
+              )}
             </ul>
             <p className="mt-4 rounded-xl bg-white/[0.06] px-3 py-2.5 text-[11.5px] leading-relaxed text-white/55">
               {t('footer.noAccount')}

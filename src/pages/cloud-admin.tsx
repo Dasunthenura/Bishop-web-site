@@ -24,7 +24,7 @@ const randomCode = (prefix: 'BT'|'SW'|'WR') => {
   return `${prefix}-${Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('').toUpperCase()}`
 }
 const hashCode = async (value: string) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))), b => b.toString(16).padStart(2,'0')).join('')
-const referenceHint = (value:string) => `${value.slice(0,3)}-••••••-${value.slice(-6)}`
+const referenceHint = (value:string) => `${value.slice(0,2)}-••••••-${value.slice(-6)}`
 const fmt = (value: unknown) => value == null || value === '' ? '—' : String(value)
 
 export default function CloudAdminPage() {

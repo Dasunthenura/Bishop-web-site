@@ -20,11 +20,11 @@ const swatchFor = (seed: string) => {
 }
 
 export function StockBadge({ product, compact = false }: { product: Product; compact?: boolean }) {
-  const { t } = useApp()
+  const { t, lang } = useApp()
   const state = stockState(product)
   const base = compact ? 'pill text-[9.5px] px-2 py-[3px]' : 'pill'
   if (state === 'check')
-    return <span className={`${base} bg-mist text-slate-body`}>Check Availability</span>
+    return <span className={`${base} bg-mist text-slate-body`}>{lang === 'si' ? 'විමසන්න' : 'Check availability'}</span>
   if (state === 'out')
     return <span className={`${base} bg-[#fdeceb] text-[#a63a2f]`}>{t('store.outStock')}</span>
   if (state === 'low')
@@ -88,6 +88,7 @@ export function orderLink(
 
 export function ProductCard({ product }: { product: Product }) {
   const { t, lang } = useApp()
+  const L = (en: string, si: string) => lang === 'si' ? si : en
   const { href, inStock, availabilityUnknown } = orderLink(product, lang, t as never)
   const name = lang === 'si' ? product.name_si || product.name : product.name
   const contactPrice = product.priceStatus === 'on_request' || product.priceLKR === null
@@ -116,20 +117,20 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto flex items-end justify-between gap-1.5 pt-2.5">
           <div>
             <p className="whitespace-nowrap font-tabular text-[15px] leading-none text-ink" style={{ fontWeight: 700 }}>
-              {contactPrice ? <span className="text-[12px]">Contact for price</span> : <><span className="text-[10px] text-muted">LKR </span>{cardPrice(displayPrice)}</>}
+              {contactPrice ? <span className="text-[12px]">{L('Contact for price', 'මිල විමසන්න')}</span> : <><span className="text-[10px] text-muted">LKR </span>{cardPrice(displayPrice)}</>}
             </p>
-            {product.priceStatus === 'draft' && <p className="mt-1 text-[9px] font-semibold text-amber-700">Draft estimate · approval pending</p>}
+            {product.priceStatus === 'draft' && <p className="mt-1 text-[9px] font-semibold text-amber-700">{L('Estimated price · confirm before ordering', 'ඇස්තමේන්තු මිලකි · ඇණවුමට පෙර තහවුරු කරන්න')}</p>}
           </div>
           <p className="pb-0.5 font-tabular text-[8.5px] leading-none text-muted/70">{product.sku}</p>
         </div>
         <details className="mt-2 rounded-lg border border-line px-2.5 py-2 text-[11px] text-slate-body">
-          <summary className="cursor-pointer font-semibold text-emerald-deep">View Details</summary>
+          <summary className="cursor-pointer font-semibold text-emerald-deep">{L('View details', 'විස්තර')}</summary>
           <div className="mt-2 space-y-1.5">
-            <p>Category: {product.category}</p>
+            <p>{t('store.category')}: {product.category}</p>
             {product.detail && <p className="whitespace-pre-line">{product.detail}</p>}
             {product.image_urls && product.image_urls.length > 1 && <div className="flex gap-2 overflow-x-auto">{product.image_urls.map((src,index)=><img key={src} src={src} alt={`${product.name} photo ${index+1}`} loading="lazy" className="h-16 w-20 rounded border object-contain" />)}</div>}
-            {product.warranty && <p>Warranty: {product.warranty}</p>}
-            {product.image_url && <a href={product.image_url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">View photo</a>}
+            {product.warranty && <p>{L('Warranty', 'වගකීම')}: {product.warranty}</p>}
+            {product.image_url && <a href={product.image_url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">{L('View photo', 'ඡායාරූපය බලන්න')}</a>}
           </div>
         </details>
         <a
@@ -144,7 +145,7 @@ export function ProductCard({ product }: { product: Product }) {
           style={{ fontWeight: 640 }}
         >
           <WhatsAppIcon size={12} className="shrink-0" />
-          <span className="truncate">{availabilityUnknown ? 'Check Availability' : !inStock ? t('store.notify') : contactPrice ? 'Ask on WhatsApp' : t('store.order')}</span>
+          <span className="text-center leading-tight">{availabilityUnknown ? L('Check availability', 'ලබාගත හැකිදැයි විමසන්න') : !inStock ? t('store.notify') : contactPrice ? L('Ask on WhatsApp', 'WhatsApp හරහා විමසන්න') : t('store.order')}</span>
         </a>
       </div>
     </article>

@@ -245,6 +245,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       if (request !== refreshRequest.current) return
       setLive(false)
+      console.warn('Website data could not be loaded:', e)
       setError(e instanceof Error ? e.message : 'Could not load data')
     } finally {
       if (request === refreshRequest.current) {

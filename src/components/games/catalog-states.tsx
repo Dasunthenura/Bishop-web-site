@@ -1,11 +1,12 @@
-import { ArrowRight, Gamepad2, Keyboard, SearchX, ServerCrash, ShieldAlert, WifiOff } from 'lucide-react'
+import { ArrowRight, Gamepad2, Keyboard, SearchX, ServerCrash, ShieldAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useApp } from '../../lib/store'
 import { waGameLink } from '../../lib/game-logic'
 
 /** Compact hero for the PC Games page — cinematic, no dead space. */
-export function GameHero({ onRequest, gamesCount }: { onRequest: (title?: string) => void; gamesCount: number }) {
-  const { navigate, t } = useApp()
+export function GameHero({ onRequest, gamesCount, hasGames }: { onRequest: (title?: string) => void; gamesCount: number; hasGames: boolean }) {
+  const { navigate, t, lang } = useApp()
+  const L = (en: string, si: string) => lang === 'si' ? si : en
   return (
     <section className="relative isolate overflow-hidden rounded-[24px] bg-[#0b141d] text-white shadow-[0_24px_60px_-34px_rgba(11,20,29,0.9)]">
       <img
@@ -23,29 +24,29 @@ export function GameHero({ onRequest, gamesCount }: { onRequest: (title?: string
           {t('games.heroTitle')}
         </h1>
         <p className="max-w-[440px] text-[13.5px] leading-6 text-white/75">
-          {t('games.heroLead')}{gamesCount ? ` — ${gamesCount} titles ready to check` : ''}
+          {t('games.heroLead')}{gamesCount ? ` ${t('games.titlesReady', { n: gamesCount })}` : ''}
         </p>
         <div className="flex flex-wrap gap-2">
           <span className="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-[12px] backdrop-blur-sm">
-            <b>Classic</b> <span className="ml-1.5 text-emerald-300">Rs. 100</span>
+            <b>{L('Classic', 'පැරණි')}</b> <span className="ml-1.5 text-emerald-300">Rs. 100</span>
           </span>
           <span className="rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-[12px] backdrop-blur-sm">
-            <b>Modern</b> <span className="ml-1.5 text-emerald-300">Rs. 250</span>
+            <b>{L('Modern', 'නවීන')}</b> <span className="ml-1.5 text-emerald-300">Rs. 250</span>
           </span>
           <span className="rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-white/60 backdrop-blur-sm">
-            Installation service only · licence not included
+            {L('Installation service only · licence not included', 'ස්ථාපන සේවාව පමණි · බලපත්‍රය ඇතුළත් නොවේ')}
           </span>
         </div>
         <div className="mt-1 flex flex-wrap gap-2.5">
-          <button type="button" className="btn btn-primary" onClick={() => document.getElementById('pc-check')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          {hasGames && <button type="button" className="btn btn-primary whitespace-normal text-center" onClick={() => document.getElementById('pc-check')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
             <Keyboard size={16} /> {t('games.findForPc')}
-          </button>
-          <button type="button" className="btn border border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => onRequest('')}>
+          </button>}
+          <button type="button" className="btn whitespace-normal border border-white/25 bg-white/10 text-center text-white hover:bg-white/20" onClick={() => onRequest('')}>
             <Gamepad2 size={16} /> {t('games.requestGame')}
           </button>
-          <button type="button" className="btn border border-white/25 bg-white/10 text-white hover:bg-white/20" onClick={() => document.getElementById('all-games')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
+          {hasGames && <button type="button" className="btn whitespace-normal border border-white/25 bg-white/10 text-center text-white hover:bg-white/20" onClick={() => document.getElementById('all-games')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
             {t('games.browseCollection')} <ArrowRight size={15} />
-          </button>
+          </button>}
         </div>
       </div>
     </section>
@@ -53,8 +54,9 @@ export function GameHero({ onRequest, gamesCount }: { onRequest: (title?: string
 }
 
 export function CatalogLoading({ count = 10 }: { count?: number }) {
+  const { t } = useApp()
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-busy="true" aria-label="Loading games">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-busy="true" aria-label={t('games.loading')}>
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className="overflow-hidden rounded-2xl border border-line bg-white">
           <div className="aspect-[3/4] animate-pulse bg-mist" />
@@ -89,7 +91,7 @@ function StatePanel({ title, body, icon, action, tone = 'info' }: StatePanelProp
 
 /** The database/API read failed — this is not "no games". */
 export function CatalogDisconnected({ message, onRetry }: { message: string; onRetry: () => void }) {
-  const { t } = useApp()
+  const { t, lang } = useApp()
   return (
     <StatePanel
       tone="error"
@@ -104,7 +106,7 @@ export function CatalogDisconnected({ message, onRetry }: { message: string; onR
         <>
           <button type="button" className="btn btn-primary btn-sm" onClick={onRetry}>{t('games.retry')}</button>
           <a className="btn btn-ghost btn-sm" href={waGameLink('Hello Bishop Technologies, the games catalog page could not load. Can you help me check availability?')} target="_blank" rel="noreferrer">
-            Ask on WhatsApp
+            {lang === 'si' ? 'WhatsApp හරහා විමසන්න' : 'Ask on WhatsApp'}
           </a>
         </>
       }
@@ -141,46 +143,30 @@ export function CatalogEmpty({ onRequest, isPreview }: { onRequest: (title?: str
 
 /** Search/filters returned nothing — offer the request path with the query prefilled. */
 export function CatalogNoResults({ query, onClear, onRequest }: { query: string; onClear: () => void; onRequest: (title?: string) => void }) {
-  const { t } = useApp()
+  const { t, lang } = useApp()
+  const L = (en: string, si: string) => lang === 'si' ? si : en
   const hasQuery = query.trim().length > 0
   return (
     <StatePanel
       icon={<SearchX size={22} className="text-muted" />}
-      title={hasQuery ? `We couldn't find “${query.trim()}”.` : t('games.noResults')}
+      title={hasQuery ? L(`We couldn't find “${query.trim()}”.`, `“${query.trim()}” හමු නොවුණි.`) : t('games.noResults')}
       body={
         hasQuery ? (
-          'Looking for this game? Request it and we will check availability and the installation price for you.'
+          L('Looking for this game? Request it and we will check availability and the installation price for you.', 'මෙම ක්‍රීඩාව අවශ්‍යද? ඉල්ලීමක් යවන්න — ලබාගත හැකිදැයි සහ ස්ථාපන ගාස්තුව අපි දන්වන්නෙමු.')
         ) : (
-          'Try clearing a filter or browse the full collection.'
+          L('Try clearing a filter or browse the full collection.', 'පෙරහනක් ඉවත් කර හෝ සම්පූර්ණ එකතුව බලන්න.')
         )
       }
       action={
         <>
           {hasQuery && (
             <button type="button" className="btn btn-whatsapp btn-sm" onClick={() => onRequest(query.trim())}>
-              Request {query.trim()} via WhatsApp
+              {L(`Request ${query.trim()} via WhatsApp`, `WhatsApp හරහා ${query.trim()} ඉල්ලන්න`)}
             </button>
           )}
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClear}>{t('games.browseAll')}</button>
         </>
       }
-    />
-  )
-}
-
-export function MissingEnvironment({ onRetry }: { onRetry: () => void }) {
-  return (
-    <StatePanel
-      tone="warn"
-      icon={<WifiOff size={22} className="text-amber-600" />}
-      title="Catalog configuration missing"
-      body={
-        <>
-          This build has no catalog connection configured. Production requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY;
-          for local design review run the dev server with VITE_GAMES_PREVIEW=true.
-        </>
-      }
-      action={<button type="button" className="btn btn-primary btn-sm" onClick={onRetry}>Retry</button>}
     />
   )
 }
