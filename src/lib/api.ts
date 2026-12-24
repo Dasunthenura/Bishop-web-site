@@ -1,6 +1,7 @@
 import type { Product, Project, Pulse } from './types'
 import type { AdminTrackingTicket, PrivateTrackingTicket, TicketDraft, TrackingTicket } from './tracking-model'
 import { cloudTrackingLookup, supabaseConfigured, TrackingNotFoundError, type CatalogGame } from './supabase'
+import type { BookingRequest, ServiceBooking, ServicePackage } from './services'
 
 export type SiteSnapshot = {
   tickets: TrackingTicket[]
@@ -9,6 +10,8 @@ export type SiteSnapshot = {
   demo: boolean
   games?: CatalogGame[]
   gamesError?: string | null
+  services?: ServicePackage[]
+  servicesError?: string | null
   pulse?: Pulse | null
 }
 
@@ -38,6 +41,19 @@ async function api<T>(path: string, method = 'GET', body?: unknown, signal?: Abo
 }
 
 export const fetchSite = () => api<SiteSnapshot>('/site')
+
+/** Public booking request. Returns the pending reference created by the database. */
+export const createServiceBooking = (request: BookingRequest) =>
+  api<ServiceBooking>('/bookings', 'POST', {
+    service_slug: request.serviceSlug,
+    customer_name: request.customerName,
+    customer_phone: request.customerPhone,
+    customer_location: request.customerLocation,
+    device_type: request.deviceType,
+    preferred_date: request.preferredDate || null,
+    problem: request.problem,
+    visit_type: request.visitType,
+  })
 export async function lookupTicket(ref: string, signal?: AbortSignal): Promise<TrackingTicket> {
   if (supabaseConfigured) {
     try { return await cloudTrackingLookup(ref) }
@@ -66,6 +82,15 @@ export const adminListProducts = () => api<Product[]>('/admin/products')
 export const adminSaveProduct = (product: Product) => api<Product>('/admin/products/' + encodeURIComponent(product.id), 'PUT', product)
 export const adminDeleteProduct = (id: string) => api('/admin/products/' + encodeURIComponent(id), 'DELETE')
 export const adminUploadProductImage = (type: string, data: string) => api<{ image_url: string }>('/admin/uploads', 'POST', { type, data })
+
+/* ------------------------ legacy service-centre admin ---------------------- */
+export const adminListServices = () => api<unknown[]>('/admin/services')
+export const adminSaveService = (service: unknown, id?: string) =>
+  api<unknown>(id ? `/admin/services/${encodeURIComponent(id)}` : '/admin/services', id ? 'PUT' : 'POST', service)
+export const adminArchiveService = (id: string) => api<unknown>(`/admin/services/${encodeURIComponent(id)}`, 'DELETE')
+export const adminListServiceBookings = () => api<unknown[]>('/admin/bookings')
+export const adminUpdateServiceBooking = (id: string, patch: { status?: string; internalNotes?: string }) =>
+  api<unknown>(`/admin/bookings/${encodeURIComponent(id)}`, 'PATCH', patch)
 
 /* --------------------- Supabase catalog via /api (Pages Function) --------------------- */
 
