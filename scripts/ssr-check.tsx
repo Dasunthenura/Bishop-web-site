@@ -47,6 +47,7 @@ async function main() {
   const track = (await import('../src/pages/track')).default
   const store = (await import('../src/pages/store')).default
   const repair = (await import('../src/pages/repair')).default
+  const services = (await import('../src/pages/services')).default
   const software = (await import('../src/pages/software')).default
   const contact = (await import('../src/pages/contact')).default
   const admin = (await import('../src/pages/admin')).default
@@ -58,6 +59,7 @@ async function main() {
     ['track (BT-1042)', React.createElement(track, { initialRef: 'BT-1042' })],
     ['store', React.createElement(store)],
     ['repair', React.createElement(repair)],
+    ['services', React.createElement(services)],
     ['software', React.createElement(software)],
     ['contact', React.createElement(contact)],
     ['admin', React.createElement(admin)],

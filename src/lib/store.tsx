@@ -15,6 +15,7 @@ import { warmRoute } from './warm-route'
 import type { TrackingTicket } from './tracking-model'
 import type { Lang, Product, Project, Pulse } from './types'
 import { fetchSupabaseSnapshot, supabaseConfigured, type CatalogGame } from './supabase'
+import type { ServicePackage } from './services'
 import { gamesPreviewEnabled, previewGames, previewProducts } from './game-preview'
 
 type Route =
@@ -24,6 +25,7 @@ type Route =
   | { name: 'games' }
   | { name: 'game-detail'; slug: string }
   | { name: 'repair' }
+  | { name: 'services' }
   | { name: 'software'; hash?: string }
   | { name: 'contact' }
   | { name: 'admin' }
@@ -43,6 +45,8 @@ const parsePath = (rawPath: string): Route => {
   if (clean === '/store/games') return { name: 'games' }
   if (clean.startsWith('/store/games/')) return { name: 'game-detail', slug: decodeURIComponent(clean.slice('/store/games/'.length)) }
   if (clean === '/repair') return { name: 'repair' }
+  if (clean === '/services') return { name: 'services' }
+  if (clean === '/store/services') return { name: 'store' }
   if (clean === '/software') return { name: 'software', hash }
   if (clean === '/contact') return { name: 'contact' }
   if (clean.startsWith('/admin')) return { name: 'admin' }
@@ -59,6 +63,7 @@ export const routeToPath = (route: Route) => {
     case 'games': return '/store/games'
     case 'game-detail': return `/store/games/${encodeURIComponent(route.slug)}`
     case 'repair': return '/repair'
+    case 'services': return '/services'
     case 'software': return route.hash ? `/software#${route.hash}` : '/software'
     case 'contact': return '/contact'
     case 'admin': return '/admin'
@@ -80,6 +85,7 @@ interface AppContextValue {
   jobs: TrackingTicket[]
   products: Product[]
   games: CatalogGame[]
+  services: ServicePackage[]
   projects: Project[]
   pulse: Pulse
   loading: boolean
@@ -91,6 +97,8 @@ interface AppContextValue {
   gamesError: string | null
   /** 'preview' while the development fixture drives the catalog. */
   gamesSource: 'live' | 'preview'
+  /** Set when the service price list could not be read — never flattened to an empty list. */
+  servicesError: string | null
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -120,6 +128,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [games, setGames] = useState<CatalogGame[]>([])
   const [gamesError, setGamesError] = useState<string | null>(null)
   const [gamesSource, setGamesSource] = useState<'live' | 'preview'>('live')
+  const [services, setServices] = useState<ServicePackage[]>([])
+  const [servicesError, setServicesError] = useState<string | null>(null)
   const [projects, setProjects] = useState<Project[]>([])
   const [cloudPulse, setCloudPulse] = useState<Pulse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -220,6 +230,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
       let loadedGames = 'games' in snapshot && snapshot.games ? snapshot.games as CatalogGame[] : []
       let loadedGamesError = (snapshot as { gamesError?: string | null }).gamesError ?? null
+      const loadedServices = 'services' in snapshot && snapshot.services ? snapshot.services as ServicePackage[] : []
+      const loadedServicesError = (snapshot as { servicesError?: string | null }).servicesError ?? null
 
       // Development-only fixture preview (VITE_GAMES_PREVIEW=true). Guarded by
       // import.meta.env.DEV so production builds always read the public API.
@@ -237,6 +249,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setProducts(loadedProducts)
       setGames(loadedGames)
       setGamesError(loadedGamesError)
+      setServices(loadedServices)
+      setServicesError(loadedServicesError)
       setProjects(snapshot.projects)
       setCloudPulse('pulse' in snapshot ? snapshot.pulse as Pulse : null)
       setDemo(snapshot.demo)
@@ -293,10 +307,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       lang, setLang, toggleLang, t,
       route, navigate, menuOpen, setMenuOpen,
-jobs, products, games, projects, pulse,
-      loading, error, refresh, demo, live, gamesError, gamesSource,
+jobs, products, games, services, projects, pulse,
+      loading, error, refresh, demo, live, gamesError, gamesSource, servicesError,
     }),
-    [lang, setLang, toggleLang, t, route, navigate, menuOpen, jobs, products, games, projects, pulse, loading, error, refresh, demo, live, gamesError, gamesSource],
+    [lang, setLang, toggleLang, t, route, navigate, menuOpen, jobs, products, games, services, projects, pulse, loading, error, refresh, demo, live, gamesError, gamesSource, servicesError],
   )
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
