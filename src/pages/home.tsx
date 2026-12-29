@@ -30,7 +30,7 @@ import { PublicServiceRow } from '../components/service-board'
 /* --------------------------------- hero -------------------------------- */
 
 function Hero() {
-  const { t, navigate, lang, projects } = useApp()
+  const { t, lang } = useApp()
   return (
     <section className="relative overflow-hidden bg-white">
       <div className="pointer-events-none absolute inset-0 circuit circuit-fade opacity-[0.85]" aria-hidden="true" />
@@ -47,23 +47,24 @@ function Hero() {
         <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[1.04fr_.96fr] lg:gap-10">
           {/* ---------------- left: the pitch ---------------- */}
           <div className="min-w-0">
-            <div className="inline-flex animate-[fade-up_.6s_cubic-bezier(.22,1,.36,1)_both] items-center gap-2 rounded-full border border-line bg-white/90 px-3 py-1.5 shadow-[0_6px_20px_-16px_rgba(19,34,31,.6)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-bright" aria-hidden="true" />
-              <span className="text-[11px] text-slate-body" style={{ fontWeight: 600 }}>{t('hero.badge')}</span>
-            </div>
-
             <h1
-              className={`mt-3.5 ${lang === 'si'
+              className={`${lang === 'si'
                   ? 'text-[26px] leading-[1.5] sm:text-[36px] lg:text-[40px]'
                   : 'text-[30px] leading-[1.07] sm:text-[42px] sm:leading-[1.05] lg:text-[46px] lg:leading-[1.04]'
                 }`}
             >
               <span className="block animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both]">{t('hero.title1')}</span>
               <span
-                className="block animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both] bg-[linear-gradient(100deg,#13221F_10%,#1B5E4B_58%,#10B981_96%)] bg-clip-text text-transparent"
-                style={{ animationDelay: '120ms' }}
+                className="block animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both]"
+                style={{ animationDelay: '90ms' }}
               >
                 {t('hero.title2')}
+              </span>
+              <span
+                className="block animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both] bg-[linear-gradient(100deg,#13221F_10%,#1B5E4B_58%,#10B981_96%)] bg-clip-text text-transparent"
+                style={{ animationDelay: '160ms' }}
+              >
+                {t('hero.title3')}
               </span>
             </h1>
 
@@ -79,28 +80,10 @@ function Hero() {
               className="mt-6 flex animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both] flex-col gap-2.5 sm:flex-row sm:items-center"
               style={{ animationDelay: '250ms' }}
             >
-              <button type="button" onClick={() => (projects.length ? navigate('/software', { hash: 'work' }) : navigate('/store'))} className="btn btn-primary group">
-                {projects.length ? t('hero.workCta') : t('hero.storeCta')}
-                <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
-              </button>
               <a href={waLink(t('cta.message'))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                 <WhatsAppIcon size={16} />
                 {t('hero.ctaSecondary')}
               </a>
-            </div>
-
-            <div
-              className="mt-4 flex animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both] flex-wrap items-center gap-x-4 gap-y-2"
-              style={{ animationDelay: '330ms' }}
-            >
-              {[t('hero.trust1'), t('hero.trust2')].map((item) => (
-                <span key={item} className="inline-flex items-center gap-1.5 text-[11.5px] text-slate-body" style={{ fontWeight: 550 }}>
-                  <span className="grid h-4 w-4 place-items-center rounded-full bg-mint text-emerald-deep">
-                    <Check size={10} strokeWidth={3.4} />
-                  </span>
-                  {item}
-                </span>
-              ))}
             </div>
           </div>
 
@@ -118,12 +101,12 @@ function Hero() {
   )
 }
 
-/* the two uploaded renders: repair on the left, software on the right */
+/* the two uploaded renders: software on the left, repair on the right */
 function HeroArt() {
   const { t, navigate } = useApp()
   const cards = [
-    { key: 'repair', to: '/repair', img: '/hero/repair.webp', labelKey: 'hero.artRepair' },
     { key: 'software', to: '/software', img: '/hero/software.webp', labelKey: 'hero.artSoftware' },
+    { key: 'repair', to: '/repair', img: '/hero/repair.webp', labelKey: 'hero.artRepair' },
   ] as const
 
   return (
