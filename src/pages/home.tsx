@@ -30,7 +30,17 @@ import { PublicServiceRow } from '../components/service-board'
 /* --------------------------------- hero -------------------------------- */
 
 function Hero() {
-  const { t, lang } = useApp()
+  const { t, lang, navigate } = useApp()
+  // "Explore our work" scrolls to the Work showcase on this page when it is
+  // rendered; otherwise it links to the Software page's #work section.
+  const goToWork = () => {
+    const work = document.getElementById('work')
+    if (work) {
+      work.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      return
+    }
+    navigate('/software', { hash: 'work' })
+  }
   return (
     <section className="relative overflow-hidden bg-white">
       <div className="pointer-events-none absolute inset-0 circuit circuit-fade opacity-[0.85]" aria-hidden="true" />
@@ -80,6 +90,10 @@ function Hero() {
               className="mt-6 flex animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both] flex-col gap-2.5 sm:flex-row sm:items-center"
               style={{ animationDelay: '250ms' }}
             >
+              <button type="button" onClick={goToWork} className="btn btn-primary group whitespace-normal text-center">
+                {t('hero.exploreCta')}
+                <ArrowRight size={16} className="shrink-0 transition-transform duration-300 group-hover:translate-x-0.5" />
+              </button>
               <a href={waLink(t('cta.message'))} target="_blank" rel="noopener noreferrer" className="btn btn-ghost">
                 <WhatsAppIcon size={16} />
                 {t('hero.ctaSecondary')}
@@ -460,7 +474,7 @@ function SoftwarePreview() {
   if (!shown.length) return null
 
   return (
-    <section className="bg-white py-14 sm:py-20">
+    <section id="work" className="scroll-mt-20 bg-white py-14 sm:py-20">
       <div className="wrap">
         <SectionHead
           eyebrow={t('nav.software')}

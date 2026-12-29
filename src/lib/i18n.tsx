@@ -87,6 +87,7 @@ export const dict = {
 
     'hero.ctaSecondary': 'Message on WhatsApp',
     'hero.workCta': 'Check out our work.',
+    'hero.exploreCta': 'Explore our work',
     'hero.storeCta': 'Browse the store',
     'hero.trust1': 'Live job tracking',
     'hero.trust2': 'No account needed',
@@ -621,6 +622,7 @@ export const dict = {
 
     'hero.ctaSecondary': 'WhatsApp හරහා පණිවිඩයක් යවන්න',
     'hero.workCta': 'අපේ වැඩ බලන්න.',
+    'hero.exploreCta': 'අපේ වැඩ බලන්න',
     'hero.storeCta': 'වෙළඳසැල බලන්න',
     'hero.trust1': 'සජීවී තත්ත්ව බැලීම',
     'hero.trust2': 'ගිණුමක් අවශ්‍ය නැත',
