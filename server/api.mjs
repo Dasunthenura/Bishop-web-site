@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import { demoProducts, demoProjects } from '../src/lib/demo-data.ts'
 import { createTrackingStore, digest, HttpError, textField } from './tracking.mjs'
+import { createServiceStore } from './services.mjs'
 
 const scrypt = promisify(derive)
 const sessionDuration = 8 * 60 * 60 * 1000
@@ -135,6 +136,7 @@ export function createWebsiteApi(env = process.env) {
   }
   const tickets = createTrackingStore(db, demo)
   const catalog = createCatalog(db, demo)
+  const services = createServiceStore(db)
 
   const username = (env.ADMIN_USERNAME || 'bishop').trim().toLowerCase()
   const email = env.BISHOP_ADMIN_EMAIL?.trim().toLowerCase() || username
@@ -188,7 +190,14 @@ export function createWebsiteApi(env = process.env) {
           const availability = storedAvailability || (stock > 0 ? 'in_stock' : 'out_of_stock')
           return { id, name, name_si, sku, category, brand, price, priceLKR, availability, image_url, imageAlt, featured, published, updated_at, department, detail, priceStatus }
         })
-      return json(response, { tickets: tickets.board(), products: publicProducts, projects: catalog.portfolio(), demo })
+      return json(response, {
+        tickets: tickets.board(),
+        products: publicProducts,
+        projects: catalog.portfolio(),
+        services: services.public(),
+        servicesError: null,
+        demo,
+      })
     }
     if (method === 'GET' && pathname === '/api/tracking') {
       return json(response, tickets.lookup(url.searchParams.get('ref') ?? ''))
@@ -219,6 +228,10 @@ export function createWebsiteApi(env = process.env) {
       clearSession.run(sessionHash(request))
       return json(response, {}, 200, { 'Set-Cookie': cookie('', 0) })
     }
+    if (method === 'POST' && pathname === '/api/bookings') {
+      limit(request, 'service-booking', 12)
+      return json(response, services.book(await readBody(request)), 201)
+    }
     if (pathname.startsWith('/api/admin/')) {
       if (!signedIn(request)) throw new HttpError(401, 'Sign in to access staff records.')
       if (method === 'GET' && pathname === '/api/admin/tickets') return json(response, tickets.all())
@@ -247,6 +260,14 @@ export function createWebsiteApi(env = process.env) {
         catalog.removeProduct(product[1])
         return json(response, {})
       }
+      if (method === 'GET' && pathname === '/api/admin/services') return json(response, services.all())
+      if (method === 'POST' && pathname === '/api/admin/services') return json(response, services.save(await readBody(request)), 201)
+      const service = pathname.match(/^\/api\/admin\/services\/([A-Za-z0-9-]{1,80})$/)
+      if (method === 'PUT' && service) return json(response, services.save(await readBody(request), service[1]))
+      if (method === 'DELETE' && service) return json(response, services.archive(service[1]))
+      if (method === 'GET' && pathname === '/api/admin/bookings') return json(response, services.bookings())
+      const booking = pathname.match(/^\/api\/admin\/bookings\/([A-Za-z0-9-]{1,80})$/)
+      if (method === 'PATCH' && booking) return json(response, services.updateBooking(booking[1], await readBody(request)))
     }
     throw new HttpError(404, 'The requested resource is unavailable.')
   }

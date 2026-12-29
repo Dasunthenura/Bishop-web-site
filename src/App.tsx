@@ -11,6 +11,7 @@ const TrackPage = lazy(() => import('./pages/track'))
 const StorePage = lazy(() => import('./pages/store'))
 const GamesPage = lazy(() => import('./pages/games').then(module => ({ default: module.GamesPage })))
 const RepairPage = lazy(() => import('./pages/repair'))
+const ServicesPage = lazy(() => import('./pages/services'))
 const SoftwarePage = lazy(() => import('./pages/software'))
 const ContactPage = lazy(() => import('./pages/contact'))
 const AdminPage = lazy(() => import('./pages/admin'))
@@ -98,6 +99,7 @@ function Router() {
       games: 'PC Games · Bishop Technologies Store',
       'game-detail': 'PC Game details · Bishop Technologies Store',
       repair: 'PC & laptop repair · Bishop Technologies',
+      services: 'Computer Repair & Service Center Sri Lanka · Bishop Technologies',
       software: 'Software & web studio · Bishop Technologies',
       contact: 'Contact · Bishop Technologies',
       admin: 'Control room · Bishop Technologies',
@@ -123,6 +125,8 @@ function Router() {
         return <GamesPage slug={route.slug} />
       case 'repair':
         return <RepairPage />
+      case 'services':
+        return <ServicesPage />
       case 'software':
         return <SoftwarePage />
       case 'contact':

@@ -39,3 +39,27 @@ order by g.slug;
 
 -- The reviewed/live catalog should return only games passing every publication gate.
 select count(*) as public_catalog_games from public.public_games;
+
+-- Why is a game not on the website? One row per game: LIVE, or the exact remaining blockers.
+-- A game added with the Table Editor or a seed script is a draft, so it appears here as
+-- "not published" until every gate below is satisfied and the row is published from cloud-admin.
+select
+  g.slug,
+  g.title,
+  g.series,
+  case
+    when exists (select 1 from public.public_games p where p.id = g.id) then 'LIVE on the website'
+    else concat_ws(', ',
+      case when not g.is_published then 'not published' end,
+      case when g.is_archived then 'archived' end,
+      case when not g.license_verified then 'license not verified' end,
+      case when not g.requirements_verified then 'requirements not verified' end,
+      case when g.verification_status <> 'verified' then 'verification_status = ' || g.verification_status end,
+      case when not exists (
+        select 1 from public.game_images i
+        where i.game_id = g.id and i.image_kind = 'cover' and i.rights_verified
+      ) then 'no rights-verified cover' end
+    )
+  end as public_state
+from public.games g
+order by (exists (select 1 from public.public_games p where p.id = g.id)) desc, g.series, g.release_year, g.slug;

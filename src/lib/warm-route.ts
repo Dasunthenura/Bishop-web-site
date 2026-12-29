@@ -12,6 +12,9 @@ export function warmRoute(name: string) {
   if (name === 'software') {
     void import('../pages/software')
   }
+  if (name === 'services') {
+    void import('../pages/services')
+  }
   if (name === 'games' || name === 'game-detail') {
     void import('../pages/games')
   }

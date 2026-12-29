@@ -18,7 +18,9 @@
     "catalog:review": "node scripts/prepare-catalog-review.mjs",
     "catalog:template": "node scripts/create-product-template.mjs",
     "supabase:import:products": "node scripts/import-catalog-to-supabase.mjs",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc -b --noEmit",
+    "catalog:services:sync": "node scripts/sync-service-seed.mjs",
+    "catalog:services:check": "node scripts/sync-service-seed.mjs --check"
   },
   "dependencies": {
     "@e965/xlsx": "^0.20.3",

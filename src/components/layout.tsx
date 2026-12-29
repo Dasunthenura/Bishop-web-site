@@ -10,6 +10,7 @@ const navItems = [
   { labelKey: 'nav.software', path: '/software' },
   { labelKey: 'nav.track', path: '/track' },
   { labelKey: 'nav.store', path: '/store' },
+  { labelKey: 'nav.services', path: '/services' },
   { labelKey: 'nav.repair', path: '/repair' },
   { labelKey: 'nav.contact', path: '/contact' },
 ] as const

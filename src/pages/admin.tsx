@@ -3,12 +3,14 @@ import { AlertTriangle, Archive, Check, Clipboard, LogOut, Package, Plus, Refres
 import { BoardFilters, emptyFilters, filterServices, ServiceBoard, ServiceStats, ServiceTabs } from '../components/service-board'
 import { useApp } from '../lib/store'
 import { readLegacyTickets } from '../lib/legacy-tracking'
-import { adminDeleteProduct, adminListProducts, adminListTickets, adminSaveProduct, adminSaveTicket, adminUploadProductImage, ApiError, getSessionEmail, signIn, signOut } from '../lib/api'
+import { adminArchiveService, adminDeleteProduct, adminListProducts, adminListServiceBookings, adminListServices, adminListTickets, adminSaveProduct, adminSaveService, adminSaveTicket, adminUpdateServiceBooking, adminUploadProductImage, ApiError, getSessionEmail, signIn, signOut } from '../lib/api'
+import { ServiceManager, type ServiceAdminAdapter, type AdminService } from '../components/admin/service-manager'
+import type { ServiceBookingStatus } from '../lib/services'
 import { categories, priorities, stages, updateStage } from '../lib/tracking-model'
 import type { AdminTrackingTicket, TicketDraft, TrackingKind } from '../lib/tracking-model'
 import type { Product } from '../lib/types'
 
-type Panel = 'tracking' | 'store' | 'pulse'
+type Panel = 'tracking' | 'store' | 'services' | 'pulse'
 
 const newTicket = (kind: TrackingKind): TicketDraft => ({
   id: '', ref: '', kind, version: 0, category: Object.keys(categories[kind])[0],
@@ -43,6 +45,14 @@ export default function AdminPage() {
   const [stockSearch, setStockSearch] = useState('')
   const [legacyTickets, setLegacyTickets] = useState<TicketDraft[]>([])
   const tabsId = useId()
+
+  const serviceAdapter: ServiceAdminAdapter = {
+    listServices: () => adminListServices(),
+    saveService: (service: AdminService, id?: string) => adminSaveService(service, id),
+    archiveService: (id: string) => adminArchiveService(id),
+    listBookings: () => adminListServiceBookings(),
+    updateBooking: (id: string, patch: { status?: ServiceBookingStatus; internalNotes?: string }) => adminUpdateServiceBooking(id, patch),
+  }
 
   const forgetSession = useCallback(() => {
     setEmail(null)
@@ -170,6 +180,7 @@ export default function AdminPage() {
             {([
               ['tracking', t('track.queueTitle'), Wrench],
               ['store', t('admin.tabStore'), Package],
+              ['services', t('store.servicesCategory'), Wrench],
               ['pulse', t('admin.tabPulse'), Sparkles],
             ] as const).map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => setPanel(id)} aria-pressed={panel === id} className={'btn btn-sm ' + (panel === id ? 'btn-primary' : 'btn-ghost')}>
@@ -237,6 +248,15 @@ export default function AdminPage() {
           </div>
           {!stock.length && <p className="service-empty">{t('tracker.noMatches')}</p>}
         </>}
+        {panel === 'services' && (
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-lg">Service packages & bookings</h2>
+              <p className="text-[12.5px] text-slate-body">Local records. Production uses the Supabase dashboard on the same tab, backed by Postgres RLS.</p>
+            </div>
+            <ServiceManager adapter={serviceAdapter} />
+          </section>
+        )}
         {panel === 'pulse' && (['repair', 'project'] as const).map(type => (
           <section key={type} className="space-y-3">
             <h2 className="text-lg">{t(type === 'repair' ? 'tracker.repairTeam' : 'tracker.softwareTeam')}</h2>

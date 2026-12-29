@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
   ChevronRight,
+  CircleDollarSign,
   Gamepad2,
   LayoutList,
   Monitor,
@@ -12,6 +13,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Tag,
+  Wrench,
   X,
 } from 'lucide-react'
 import { useApp } from '../lib/store'
@@ -20,6 +22,16 @@ import type { PriceBand, StockFilter, StoreQuery } from '../lib/types'
 import { Reveal } from '../components/layout'
 import { WhatsAppIcon, waLink } from '../components/brand'
 import { ProductCard } from '../components/store-card'
+import { ServiceCard } from '../components/services/service-card'
+import {
+  DEVICE_TYPE_LABEL,
+  groupServicesByCategory,
+  SERVICE_CATEGORY_META,
+  serviceMatchesSearch,
+  servicePriceLabel,
+  type ServiceCategory,
+  type ServicePackage,
+} from '../lib/services'
 import { GameCard } from '../components/games/game-card'
 import { RequestCenter } from '../components/request-center'
 import { gameMatchesSearch } from '../lib/game-logic'
@@ -54,7 +66,7 @@ const BUDGET_CAPS = [500, 1000, 2500, 5000, 10000] as const
 const DEFAULT_QUERY: StoreQuery = { search: '', categories: [], band: 'any', stock: 'any', sort: 'new' }
 
 type Panel = 'filters' | 'categories'
-type DepartmentId = '' | 'mobile' | 'computer' | 'games'
+type DepartmentId = '' | 'mobile' | 'computer' | 'games' | 'services'
 
 const DEPARTMENT_META: { id: Exclude<DepartmentId, ''>; label: string; department: string | null; description: string; image: string; button: string; Icon: typeof Smartphone; theme: string }[] = [
   {
@@ -75,6 +87,12 @@ const DEPARTMENT_META: { id: Exclude<DepartmentId, ''>; label: string; departmen
     image: '/departments/games.jpg', button: 'Explore Games', Icon: Gamepad2,
     theme: 'from-purple-950/90 via-purple-900/50 to-transparent',
   },
+  {
+    id: 'services', label: 'Services & Repairs', department: null,
+    description: 'Repairs, cleaning, Windows installs and home visits.',
+    image: '/hero/repair.webp', button: 'Book a Service', Icon: Wrench,
+    theme: 'from-slate-950/92 via-emerald-950/60 to-transparent',
+  },
 ]
 
 function SectionHeading({ id, eyebrow, title, action }: { id?: string; eyebrow: string; title: string; action?: React.ReactNode }) {
@@ -90,7 +108,7 @@ function SectionHeading({ id, eyebrow, title, action }: { id?: string; eyebrow: 
 }
 
 export default function StorePage() {
-  const { t, lang, products, games, loading, navigate, gamesError, refresh, error } = useApp()
+  const { t, lang, products, games, services, loading, navigate, gamesError, servicesError, refresh, error } = useApp()
   const L = (en: string, si: string) => lang === 'si' ? si : en
   const under = (amount: string) => L(`Under ${amount}`, `${amount} ට අඩු`)
   const itemsLabel = (n: number) => L(`${n} ${n === 1 ? 'item' : 'items'}`, `භාණ්ඩ ${n}ක්`)
@@ -99,7 +117,7 @@ export default function StorePage() {
   const [department, setDepartment] = useState<DepartmentId>(() => {
     if (typeof window === 'undefined') return ''
     const value = new URLSearchParams(window.location.search).get('department')
-    return value === 'mobile' || value === 'computer' || value === 'games' ? value : ''
+    return value === 'mobile' || value === 'computer' || value === 'games' || value === 'services' ? value : ''
   })
   const [openPanel, setOpenPanel] = useState<Panel | null>(null)
 
@@ -129,7 +147,7 @@ export default function StorePage() {
   useEffect(() => {
     const sync = () => {
       const value = new URLSearchParams(window.location.search).get('department')
-      setDepartment(value === 'mobile' || value === 'computer' || value === 'games' ? value : '')
+      setDepartment(value === 'mobile' || value === 'computer' || value === 'games' || value === 'services' ? value : '')
     }
     window.addEventListener('popstate', sync)
     return () => window.removeEventListener('popstate', sync)
@@ -163,7 +181,7 @@ export default function StorePage() {
   }, [openPanel])
 
   const departmentProducts = useMemo(
-    () => products.filter((p) => !department || department === 'games' || p.department === (DEPARTMENT_META.find((d) => d.id === department)?.department ?? '')),
+    () => products.filter((p) => !department || department === 'games' || department === 'services' || p.department === (DEPARTMENT_META.find((d) => d.id === department)?.department ?? '')),
     [products, department],
   )
 
@@ -238,7 +256,25 @@ export default function StorePage() {
     mobile: products.filter((p) => p.department === 'Mobile Accessories').length,
     computer: products.filter((p) => p.department === 'Computer & Laptop Accessories').length,
     games: games.length,
-  }), [products, games])
+    services: services.length,
+  }), [products, games, services])
+
+  /* ------------------------- services department ------------------------- */
+  const [serviceCategory, setServiceCategory] = useState<ServiceCategory | 'all'>('all')
+  const serviceGroups = useMemo(() => groupServicesByCategory(services), [services])
+  const visibleServices = useMemo(() => {
+    const list = services.filter((service) =>
+      (serviceCategory === 'all' || service.category === serviceCategory)
+      && serviceMatchesSearch(service, query.search)
+      && (maxPrice == null || service.priceFrom <= maxPrice)
+      && (query.band === 'any' || priceBandOf(service.priceFrom) === query.band))
+    switch (query.sort) {
+      case 'low': return [...list].sort((a, b) => a.priceFrom - b.priceFrom)
+      case 'high': return [...list].sort((a, b) => b.priceFrom - a.priceFrom)
+      case 'name': return [...list].sort((a, b) => a.name.localeCompare(b.name))
+      default: return [...list].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+    }
+  }, [services, serviceCategory, query.search, query.band, query.sort, maxPrice])
 
   const panelButtonClass = (active: boolean) =>
     `grid h-11 w-full place-items-center gap-1.5 rounded-[14px] border px-3 text-[12px] transition-colors active:scale-95 ${
@@ -308,7 +344,7 @@ export default function StorePage() {
   )
 
   const showHighlights = department === '' && !searchTrimmed
-  const showProducts = department !== 'games'
+  const showProducts = department !== 'games' && department !== 'services'
 
   return (
     <div className="page-enter">
@@ -352,7 +388,7 @@ export default function StorePage() {
             {DEPARTMENT_META.map(({ id, description, image, Icon, theme }) => {
               const label = t(`store.department.${id}` as DictKey)
               const departmentDescription = t(`store.department.${id}Lead` as DictKey)
-              const button = id === 'games' ? t('store.exploreGames') : id === 'mobile' ? t('store.shopMobile') : t('store.shopComputer')
+              const button = id === 'games' ? t('store.exploreGames') : id === 'services' ? t('store.bookService') : id === 'mobile' ? t('store.shopMobile') : t('store.shopComputer')
               const active = department === id
               const count = counts[id]
               return (
@@ -367,13 +403,16 @@ export default function StorePage() {
                   <span className={`absolute inset-0 -z-10 bg-gradient-to-r ${theme}`} />
                   {count > 0 && (
                     <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-[10.5px] font-bold backdrop-blur-sm">
-                      <Icon size={12} /> {id === 'games' ? L(`${count} titles`, `ක්‍රීඩා ${count}ක්`) : L(`${count} products`, `භාණ්ඩ ${count}ක්`)}
+                      <Icon size={12} /> {id === 'games' ? L(`${count} titles`, `ක්‍රීඩා ${count}ක්`) : id === 'services' ? L(`${count} services`, `සේවා ${count}ක්`) : L(`${count} products`, `භාණ්ඩ ${count}ක්`)}
                     </span>
                   )}
                   <span className="text-[15.5px] font-black tracking-tight sm:text-lg">{label}</span>
                   <span className="mt-1 max-w-[240px] text-[12.5px] leading-5 text-white/75">{departmentDescription}</span>
                   {id === 'games' && (
                     <span className="mt-1.5 text-[12px] font-bold text-emerald-300">{L('Installation from Rs.100', 'ස්ථාපනය රු. 100 සිට')}</span>
+                  )}
+                  {id === 'services' && (
+                    <span className="mt-1.5 text-[12px] font-bold text-emerald-300">{L('From Rs.500 · Home visits available', 'රු. 500 සිට · ගෙන්වා සේවා ඇත')}</span>
                   )}
                   <span className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-bold text-slate-900 transition group-hover:gap-2.5">
                     {button} <ArrowRight size={14} />
@@ -420,6 +459,103 @@ export default function StorePage() {
                       {t('store.gamesDetails')}
                     </button>
                   </div>
+                </>
+              )}
+            </section>
+          )}
+
+          {/* services department view */}
+          {department === 'services' && (
+            <section className="mt-8" aria-labelledby="dept-services-heading">
+              <SectionHeading
+                id="dept-services-heading"
+                eyebrow={L('Department', 'අංශය')}
+                title={t('store.department.services')}
+                action={
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => navigate('/services')}>
+                    {L('Full service centre', 'සම්පූර්ණ සේවා මධ්‍යස්ථානය')} <ArrowRight size={14} />
+                  </button>
+                }
+              />
+              {servicesError ? (
+                <div className="rounded-[22px] border border-amber-300 bg-amber-50 px-5 py-8 text-center text-sm text-amber-950">
+                  {L(
+                    'The service price list could not be loaded right now. This is a connection problem, not an empty list.',
+                    'සේවා මිල ලැයිස්තුව දැන් පූරණය කළ නොහැක. මෙය සම්බන්ධතා ගැටලුවක් මිස හිස් ලැයිස්තුවක් නොවේ.',
+                  )}
+                  <div className="mt-3">
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void refresh()}>{L('Retry', 'නැවත උත්සාහ කරන්න')}</button>
+                  </div>
+                </div>
+              ) : services.length === 0 ? (
+                <div className="rounded-[22px] border border-dashed border-line-strong bg-white px-5 py-10 text-center">
+                  <Wrench className="mx-auto text-emerald-deep" size={22} />
+                  <p className="mt-3 font-bold">{L('No services are published yet', 'තවම සේවා ප්‍රකාශිත නැත')}</p>
+                  <p className="mt-1 text-sm text-slate-body">{L('Ask us on WhatsApp and we will quote the work directly.', 'WhatsApp හරහා අසන්න — අපි මිල සෘජුවම දන්වන්නෙමු.')}</p>
+                  <a href={waLink(L('Hi Bishop Technologies, please quote a repair for me.', 'ආයුබෝවන් Bishop Technologies, අලුත්වැඩියාවකට මිල දන්වන්න.'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-sm mt-3">
+                    <WhatsAppIcon size={14} /> {L('Ask on WhatsApp', 'WhatsApp හරහා අසන්න')}
+                  </a>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" aria-pressed={serviceCategory === 'all'} onClick={() => setServiceCategory('all')} className={`chip h-9 ${serviceCategory === 'all' ? 'chip-active' : ''}`}>
+                        {t('common.all')} · {services.length}
+                      </button>
+                      {serviceGroups.map((group) => (
+                        <button
+                          key={group.category}
+                          type="button"
+                          aria-pressed={serviceCategory === group.category}
+                          onClick={() => setServiceCategory(group.category)}
+                          className={`chip h-9 ${serviceCategory === group.category ? 'chip-active' : ''}`}
+                        >
+                          {lang === 'si' ? group.meta.labelSi : group.meta.label}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="flex items-center gap-2 text-[11.5px] text-muted">
+                      {L('Sort', 'පිළිවෙළ')}
+                      <select className="field h-9 w-auto py-0 text-[12px]" value={query.sort} onChange={(event) => patch({ sort: event.target.value as StoreQuery['sort'] })}>
+                        {sortOptions.map((option) => <option key={option.id} value={option.id}>{t(option.key)}</option>)}
+                      </select>
+                    </label>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-muted">
+                    <span>{L(`${visibleServices.length} service packages`, `සේවා පැකේජ ${visibleServices.length}ක්`)}</span>
+                    <span className="inline-flex items-center gap-1"><CircleDollarSign size={12} /> {L('Final price confirmed after diagnosis', 'අවසාන මිල පරීක්ෂාවෙන් පසු තහවුරු කරයි')}</span>
+                  </div>
+
+                  {visibleServices.length === 0 ? (
+                    <div className="mt-3 rounded-[22px] border border-line bg-white px-5 py-12 text-center">
+                      <Wrench size={22} className="mx-auto text-muted/60" />
+                      <h3 className="mt-3 text-[16px]">{L('No service matches those filters', 'එම පෙරහන් සමඟ සේවා නැත')}</h3>
+                      <button type="button" className="btn btn-quiet btn-sm mt-3" onClick={() => { setServiceCategory('all'); patch({ search: '', band: 'any' }); setMaxPrice(null) }}>
+                        {t('store.reset')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {visibleServices.map((service, index) => (
+                        <Reveal key={service.slug} delay={Math.min(index * 30, 240)}>
+                          <ServiceCard
+                            service={service}
+                            variant="store"
+                            onBook={(picked) => navigate(`/services?book=${encodeURIComponent(picked.slug)}`, { hash: 'book' })}
+                          />
+                        </Reveal>
+                      ))}
+                    </div>
+                  )}
+
+                  <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-[12px] leading-relaxed text-slate-body">
+                    {L(
+                      'Service packages are booked, not shipped, and they never reserve or reduce physical stock. Replacement parts and software licences are quoted separately.',
+                      'සේවා පැකේජ වෙන්කරනු ලැබේ, නැව්ගත නොවේ; ඒවා භෞතික තොග වෙන් නොකරයි. ප්‍රතිස්ථාපන කොටස් සහ මෘදුකාංග බලපත්‍ර වෙන්ව දක්වා ඇත.',
+                    )}
+                  </p>
                 </>
               )}
             </section>

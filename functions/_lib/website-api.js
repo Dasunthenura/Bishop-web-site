@@ -27,6 +27,13 @@ import {
   hasRightsCover,
   updateGamePayload,
 } from './game-admin.js'
+import {
+  mapPublicServices,
+  parseBookingInput,
+  parseServicePackagePatch,
+  SERVICE_BOOKING_STATUSES,
+  ServiceInputError,
+} from './services.js'
 
 const JSON_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -215,6 +222,22 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
     }
   }
 
+  async function loadServices(sb) {
+    // Same honesty rule as games: a failed read is reported, never shown as an empty
+    // service centre. The page then offers a retry and the WhatsApp fallback.
+    try {
+      const rows = await sb.publicSelect('public_services', 'select=*&order=sort_order')
+      return { services: mapPublicServices(rows), error: null }
+    } catch (error) {
+      console.error('Public services unavailable while loading /api/site:', error instanceof Error ? error.message : error)
+      return {
+        services: [],
+        error:
+          'The service centre price list could not be read from the database right now. This is a connection problem, not an empty list.',
+      }
+    }
+  }
+
   async function loadProjects(sb) {
     try {
       const rows = await sb.publicSelect('public_portfolio', 'select=*&order=sort_order')
@@ -331,8 +354,9 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
         console.error('Public catalog read failed:', error instanceof Error ? error.message : error)
         throw new HttpError(503, 'The online catalog is temporarily unavailable.')
       }
-      const [gamesResult, projects, pulse, tickets] = await Promise.all([
+      const [gamesResult, servicesResult, projects, pulse, tickets] = await Promise.all([
         loadGames(sb),
+        loadServices(sb),
         loadProjects(sb),
         loadPulse(sb),
         loadTicketsFromUpstream(),
@@ -342,10 +366,45 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
         products: mapPublicCatalog(products, images, sb.url),
         games: gamesResult.games,
         gamesError: gamesResult.error,
+        services: servicesResult.services,
+        servicesError: servicesResult.error,
         projects,
         pulse,
         demo: false,
       })
+    }
+
+    /* --------------------------- public booking request ----------------------- */
+    if (method === 'POST' && pathname === '/api/bookings') {
+      const sb = supabase()
+      const body = await readJsonBody(request)
+      let input
+      try {
+        input = parseBookingInput(body)
+      } catch (error) {
+        if (error instanceof ServiceInputError) throw new HttpError(400, error.message)
+        throw error
+      }
+      let created
+      try {
+        created = await sb.publicRpc('create_service_booking', { payload: input })
+      } catch (error) {
+        if (error instanceof SupabaseRequestError) {
+          const code = error.code
+          if (code === '22023' || code === '23514' || error.status === 400) {
+            // The database re-validates everything, including rate limits and price
+            // snapshots, and its message is safe to show to the customer.
+            throw new HttpError(400, error.message)
+          }
+        }
+        console.error('Service booking failed:', error instanceof Error ? error.message : error)
+        throw new HttpError(503, 'The booking service is temporarily unavailable. Please contact us on WhatsApp.')
+      }
+      const booking = Array.isArray(created) ? created[0] : created
+      if (!booking || typeof booking !== 'object' || !booking.reference) {
+        throw new HttpError(503, 'The booking service is temporarily unavailable. Please contact us on WhatsApp.')
+      }
+      return json(booking, 201)
     }
 
     /* ------------------------------- tracking -------------------------------- */
@@ -575,6 +634,100 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
       }
     }
 
+    /* --------------------------- staff service centre ----------------------- */
+    if (pathname === '/api/admin/services' && (method === 'GET' || method === 'POST')) {
+      const { sb, token, user } = await requireAdmin(request)
+      if (method === 'GET') {
+        const rows = await callAdmin(() =>
+          sb.selectAs('service_packages', 'select=*&order=category&order=sort_order', token),
+        )
+        return json(Array.isArray(rows) ? rows : [])
+      }
+      const body = await readJsonBody(request)
+      let payload
+      try {
+        payload = parseServicePackagePatch(body, {})
+      } catch (error) {
+        if (error instanceof ServiceInputError) throw new HttpError(400, error.message)
+        throw error
+      }
+      if (!payload.slug) throw new HttpError(400, 'Enter a slug for the new service.')
+      if (!payload.name) throw new HttpError(400, 'Enter the service name.')
+      if (!payload.category) throw new HttpError(400, 'Choose a service category.')
+      if (payload.price_from_lkr === undefined) throw new HttpError(400, 'Enter a starting price in LKR.')
+      const created = await callAdmin(() => sb.insertAs('service_packages', payload, token))
+      const row = Array.isArray(created) ? created[0] : created
+      if (!row?.id) throw new HttpError(503, 'The service centre is temporarily unavailable.')
+      await audit(sb, token, user, 'service.created', 'service_packages', row.id)
+      return json(row, 201)
+    }
+
+    const serviceMatch = pathname.match(/^\/api\/admin\/services\/([^/]+)$/)
+    if (serviceMatch && (method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
+      const id = decodeURIComponent(serviceMatch[1])
+      if (!isValidUuid(id)) throw new HttpError(404, 'This service no longer exists.')
+      const { sb, token, user } = await requireAdmin(request)
+      if (method === 'DELETE') {
+        const archived = await callAdmin(() =>
+          sb.patchAs('service_packages', 'id=eq.' + id, { is_archived: true, is_published: false }, token),
+        )
+        if (!Array.isArray(archived) || !archived[0]) throw new HttpError(404, 'This service no longer exists.')
+        await audit(sb, token, user, 'service.archived', 'service_packages', id)
+        return json({})
+      }
+      const body = await readJsonBody(request)
+      const existing = await callAdmin(() =>
+        sb.selectAs('service_packages', 'select=*&id=eq.' + id + '&limit=1', token),
+      )
+      if (!Array.isArray(existing) || !existing[0]) throw new HttpError(404, 'This service no longer exists.')
+      let patch
+      try {
+        patch = parseServicePackagePatch(body, existing[0])
+      } catch (error) {
+        if (error instanceof ServiceInputError) throw new HttpError(400, error.message)
+        throw error
+      }
+      if (!Object.keys(patch).length) throw new HttpError(400, 'No service changes were provided.')
+      const updated = await callAdmin(() => sb.patchAs('service_packages', 'id=eq.' + id, patch, token))
+      const row = Array.isArray(updated) ? updated[0] : updated
+      if (!row) throw new HttpError(404, 'This service no longer exists.')
+      await audit(sb, token, user, 'service.updated', 'service_packages', id)
+      return json(row)
+    }
+
+    if (pathname === '/api/admin/bookings' && method === 'GET') {
+      const { sb, token } = await requireAdmin(request)
+      const rows = await callAdmin(() =>
+        sb.selectAs('service_bookings', 'select=*&order=created_at.desc&limit=200', token),
+      )
+      return json(Array.isArray(rows) ? rows : [])
+    }
+
+    const bookingMatch = pathname.match(/^\/api\/admin\/bookings\/([^/]+)$/)
+    if (bookingMatch && (method === 'PUT' || method === 'PATCH')) {
+      const id = decodeURIComponent(bookingMatch[1])
+      if (!isValidUuid(id)) throw new HttpError(404, 'This booking no longer exists.')
+      const { sb, token, user } = await requireAdmin(request)
+      const body = await readJsonBody(request)
+      const patch = {}
+      if (body.status !== undefined) {
+        const status = String(body.status).trim().toLowerCase()
+        if (!SERVICE_BOOKING_STATUSES.includes(status)) {
+          throw new HttpError(400, `Status must be one of: ${SERVICE_BOOKING_STATUSES.join(', ')}.`)
+        }
+        patch.status = status
+      }
+      if (body.internalNotes !== undefined || body.internal_notes !== undefined) {
+        patch.internal_notes = String(body.internalNotes ?? body.internal_notes ?? '').slice(0, 2000)
+      }
+      if (!Object.keys(patch).length) throw new HttpError(400, 'Send a status or internal notes to update.')
+      const updated = await callAdmin(() => sb.patchAs('service_bookings', 'id=eq.' + id, patch, token))
+      const row = Array.isArray(updated) ? updated[0] : updated
+      if (!row) throw new HttpError(404, 'This booking no longer exists.')
+      await audit(sb, token, user, 'booking.updated', 'service_bookings', id)
+      return json(row)
+    }
+
     throw new HttpError(404, 'The requested resource is unavailable.')
   }
 
@@ -585,6 +738,7 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status)
       if (error instanceof ProductInputError) return json({ error: error.message }, 400)
+      if (error instanceof ServiceInputError) return json({ error: error.message }, 400)
       if (error instanceof SupabaseRequestError) {
         const mapped = mapAdminSupabaseError(error)
         if (mapped instanceof HttpError) return json({ error: mapped.message }, mapped.status)

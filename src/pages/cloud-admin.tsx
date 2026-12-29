@@ -5,12 +5,15 @@ import { cloudAdminArchiveProduct, cloudAdminCreateProduct, cloudAdminListProduc
 import type { Product } from '../lib/types'
 import { downloadProductTemplate, exportProducts, previewProductImport } from '../lib/product-spreadsheet'
 import { GameManager } from '../components/admin/game-manager'
+import { ServiceManager, type ServiceAdminAdapter, type AdminService } from '../components/admin/service-manager'
+import { serviceRowFromPackage, type ServiceBookingStatus } from '../lib/services'
 
-type Tab = 'overview' | 'products' | 'categories' | 'games' | 'repairs' | 'software' | 'warranties' | 'import' | 'settings'
+type Tab = 'overview' | 'products' | 'categories' | 'games' | 'services' | 'repairs' | 'software' | 'warranties' | 'import' | 'settings'
 type Row = Record<string, any>
 const tabs: { id: Tab; label: string; Icon: typeof Package }[] = [
   { id: 'overview', label: 'Dashboard', Icon: LayoutDashboard }, { id: 'products', label: 'Products', Icon: Package },
   { id: 'categories', label: 'Categories', Icon: Boxes }, { id: 'games', label: 'PC Games', Icon: Gamepad2 },
+  { id: 'services', label: 'Services & Bookings', Icon: Wrench },
   { id: 'repairs', label: 'Repair Jobs', Icon: Wrench }, { id: 'software', label: 'Software Projects', Icon: ClipboardList },
   { id: 'warranties', label: 'Warranty', Icon: KeyRound }, { id: 'import', label: 'Import / Export', Icon: Upload },
   { id: 'settings', label: 'Website Settings', Icon: Settings },
@@ -93,6 +96,8 @@ export default function CloudAdminPage() {
         if(result.error) throw result.error; setRows(result.data || [])
       } else if (tab === 'games') {
         // GameManager loads through the authenticated server-side games API.
+      } else if (tab === 'services') {
+        // ServiceManager loads the service-centre tables directly under admin RLS.
       } else if (tab === 'repairs') {
         const result = await supabase.from('repair_jobs').select('*').order('updated_at',{ascending:false})
         if(result.error) throw result.error; setRows(result.data || [])
@@ -118,6 +123,51 @@ export default function CloudAdminPage() {
     catch(err) { setError(err instanceof Error ? err.message : 'Supabase operation failed.') }
     finally { setBusy(false) }
   }
+
+  // Service-centre adapter: staff writes go straight to Supabase under the session
+  // JWT, so public.is_site_admin() RLS remains the authorization boundary.
+  const serviceAdapter: ServiceAdminAdapter = useMemo(() => ({
+    listServices: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('service_packages').select('*').order('sort_order', { ascending: true })
+      if (error) throw error
+      return data ?? []
+    },
+    saveService: async (service: AdminService, id?: string) => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const row = serviceRowFromPackage(service)
+      if (id) {
+        const { error } = await supabase.from('service_packages').update(row).eq('id', id)
+        if (error) throw error
+        await audit('service.updated', 'service_packages', id)
+      } else {
+        const { error } = await supabase.from('service_packages').insert(row)
+        if (error) throw error
+        await audit('service.created', 'service_packages')
+      }
+    },
+    archiveService: async (id: string) => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { error } = await supabase.from('service_packages').update({ is_archived: true, is_published: false }).eq('id', id)
+      if (error) throw error
+      await audit('service.archived', 'service_packages', id)
+    },
+    listBookings: async () => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const { data, error } = await supabase.from('service_bookings').select('*').order('created_at', { ascending: false }).limit(200)
+      if (error) throw error
+      return data ?? []
+    },
+    updateBooking: async (id: string, patch: { status?: ServiceBookingStatus; internalNotes?: string }) => {
+      if (!supabase) throw new Error('Supabase is not configured.')
+      const payload: Record<string, unknown> = {}
+      if (patch.status) payload.status = patch.status
+      if (patch.internalNotes !== undefined) payload.internal_notes = patch.internalNotes
+      const { error } = await supabase.from('service_bookings').update(payload).eq('id', id)
+      if (error) throw error
+      await audit('booking.updated', 'service_bookings', id)
+    },
+  }), [admin])
 
   const login = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); setBusy(true); setError('')
@@ -217,6 +267,7 @@ export default function CloudAdminPage() {
   {tab==='products'&&<><div className="flex flex-wrap justify-end gap-2"><button className="btn btn-ghost btn-sm" onClick={()=>downloadProductTemplate()}><Download size={14}/>Template</button><button className="btn btn-ghost btn-sm" onClick={()=>exportProducts(rows.map(r=>({ ...r, name_si:'', price:r.selling_price_lkr||0, priceLKR:r.selling_price_lkr, priceStatus:r.price_approved?'approved':'draft', stock:r.stock_quantity??-1, department:'', category:r.subcategory||'', detail:r.description,image_url:null,imageAlt:'',featured:r.is_featured,published:r.is_published,updated_at:r.updated_at,warranty:r.warranty||'' } as Product)))}><Download size={14}/>Export</button><button className="btn btn-primary btn-sm" onClick={()=>beginProduct()}><Plus size={14}/>Add product</button></div>{showProductForm&&<ProductForm draft={productDraft} categories={categories} onChange={setProductDraft} onCancel={closeEditor} onSubmit={()=>void run(async()=>{const existingId=productDraft._saved_id||editing?.id;const id=await saveProduct(productDraft,existingId);setEditing({id});setProductDraft({...productDraft,_saved_id:id,...(existingId?{}:{is_published:false})});})} busy={busy} />}<ItemList rows={filtered} primary="name" secondary={r=>`${r.sku} · ${r.subcategory||'Accessories'} · ${r.price_approved&&r.selling_price_lkr!=null?'LKR '+r.selling_price_lkr:'Contact for Price'} · ${r.availability} · ${productImageCounts[r.id]?`${productImageCounts[r.id]} photo(s)`:'Image needs verification'} · ${r.is_published?'Published':'Hidden'}`} onEdit={beginProduct} onArchive={row=>void run(async()=>{try{await cloudAdminArchiveProduct(await cloudAccessToken(),String(row.id))}catch(archiveError){if(!isMissingApi(archiveError))throw archiveError;const {error:fallbackError}=await supabase!.from('products').update({is_archived:true,is_published:false}).eq('id',row.id);if(fallbackError)throw fallbackError;await audit('product.archived','products',row.id)}})}/></>}
   {tab==='categories'&&<CategoryPanel rows={rows} onSave={(payload,id)=>void run(async()=>{const result=id?await supabase!.from('categories').update(payload).eq('id',id):await supabase!.from('categories').insert(payload);if(result.error)throw result.error})} />}
   {tab==='games'&&<GameManager />}
+  {tab==='services'&&<ServiceManager adapter={serviceAdapter} />}
   {(tab==='repairs'||tab==='software')&&<><div className="flex justify-end"><button className="btn btn-primary btn-sm" onClick={()=>setEditing({id:'',status:tab==='repairs'?'job_received':'project_received',progress_percent:0})}><Plus size={14}/>New {tab==='repairs'?'repair':'project'}</button></div>{editing&&<ServiceForm kind={tab==='repairs'?'repair':'software'} row={editing} onCancel={closeEditor} onSubmit={event=>saveServiceForm(event,tab==='repairs'?'repair':'software',editing.id||undefined)} busy={busy}/>}<ItemList rows={rows} primary={tab==='repairs'?'device_model':'project_name'} secondary={r=>`${r.tracking_code_hint} · ${r.status||r.current_phase} · ${r.is_public?'Public tracking on':'Hidden'}`} onEdit={row=>setEditing(row)} /></>}
   {tab==='warranties'&&<WarrantyPanel rows={rows} onSave={(payload,id)=>void run(async()=>{if(id){const {error}=await supabase!.from('warranties').update(payload).eq('id',id);if(error)throw error}else{const reference=randomCode('WR');const {error}=await supabase!.from('warranties').insert({...payload,reference_hash:await hashCode(reference),reference_hint:referenceHint(reference)});if(error)throw error;setTrackingCode(reference)}})}/>}
   {tab==='settings'&&<SettingsPanel rows={rows} onSave={(payload,id)=>void run(async()=>{const result=id?await supabase!.from('website_settings').update(payload).eq('key',id):await supabase!.from('website_settings').insert(payload);if(result.error)throw result.error})}/>}

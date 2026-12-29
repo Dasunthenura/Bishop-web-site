@@ -59,6 +59,23 @@ Download a template with `npm run catalog:template` or from `public/templates/bi
 
 `npm test` runs API/fixture/security-contract tests and skips live Supabase checks unless `SUPABASE_TEST_URL` and `SUPABASE_TEST_ANON_KEY` are provided. `npm run build` type-checks and bundles the Vercel static app.
 
+## Service centre (repairs, servicing and bookings)
+
+`/services` is the Bishop Tech Service Center page: PC and laptop service packages, Windows
+installation packages, add-on prices, home visits, service policy and a booking form. The same
+packages appear inside the existing Store as the **Services & Repairs** department. Service
+packages are a separate product type with no stock, so they never affect physical inventory.
+
+- Prices come from `scripts/fixtures/service-packages.json` and are seeded by
+  `supabase/migrations/20261224000100_service_center.sql`. Run
+  `npm run catalog:services:sync` after editing the fixture; `npm test` fails if they drift.
+- Booking requests are stored in `public.service_bookings` through the
+  `public.create_service_booking` function, which validates input, snapshots the quoted price,
+  rate-limits the phone number and returns a unique `SVC-XXXXXXXX` reference. Requests start
+  as **pending** and are confirmed by staff — the site never confirms a booking by itself.
+- Staff manage packages and bookings under **Services & Bookings** in `/admin`.
+- Full setup, API, workflow and verification notes: [docs/SERVICE_CENTER.md](docs/SERVICE_CENTER.md).
+
 ## Games in the Store catalog
 
 PC Games now appears as a single **All Games** collection inside `/store`, visually consistent with the catalog. The Supabase migration inserts the 24 requested title proposals as unpublished rows with no unverified requirements, prices, or artwork. The legacy SQLite importer (`npm run catalog:games`) is still available for the 20-record preexisting fixture, and leaves them unpublished. Game-cover source references are in `scripts/fixtures/game-cover-attributions.csv`; every listed cover requires owner-rights review before use. Do not publish a game until license availability, cover rights, and edition-specific requirements have been verified.
