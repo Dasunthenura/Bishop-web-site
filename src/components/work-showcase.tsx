@@ -115,8 +115,17 @@ function WorkDetailsDialog({
 /* Card                                                                */
 /* ------------------------------------------------------------------ */
 
-function WorkCard({ item, onDetails }: { item: WorkItem; onDetails: (item: WorkItem) => void }) {
-  const { t } = useApp()
+function WorkCard({
+  item,
+  onDetails,
+  variant = 'default',
+}: {
+  item: WorkItem
+  onDetails: (item: WorkItem) => void
+  /** 'home' swaps the details/WhatsApp actions for one solid explore CTA */
+  variant?: 'default' | 'home'
+}) {
+  const { t, navigate } = useApp()
   const Icon = item.icon
   const title = t(item.title)
   return (
@@ -147,19 +156,34 @@ function WorkCard({ item, onDetails }: { item: WorkItem; onDetails: (item: WorkI
           ))}
         </div>
         <div className="our-work-actions">
-          <button type="button" className="our-work-btn our-work-btn-primary" onClick={() => onDetails(item)} aria-haspopup="dialog">
-            {t('works.viewDetails')}
-          </button>
-          <a
-            className="our-work-btn our-work-btn-ghost"
-            href={waLink(t(workMessageKey(item), { work: title }))}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${t('software.cardWaLabel')} — ${title}`}
-          >
-            <WhatsAppIcon size={15} />
-            <span>{t('software.cardWaLabel')}</span>
-          </a>
+          {variant === 'home' && item.explore ? (
+            <a
+              className="our-work-btn our-work-btn-primary our-work-btn-explore"
+              href={item.explore}
+              onClick={(e) => {
+                e.preventDefault()
+                navigate(item.explore as string)
+              }}
+            >
+              {t(item.kind === 'repair' ? 'works.exploreRepair' : 'works.exploreService')}
+            </a>
+          ) : (
+            <>
+              <button type="button" className="our-work-btn our-work-btn-primary" onClick={() => onDetails(item)} aria-haspopup="dialog">
+                {t('works.viewDetails')}
+              </button>
+              <a
+                className="our-work-btn our-work-btn-ghost"
+                href={waLink(t(workMessageKey(item), { work: title }))}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${t('software.cardWaLabel')} — ${title}`}
+              >
+                <WhatsAppIcon size={15} />
+                <span>{t('software.cardWaLabel')}</span>
+              </a>
+            </>
+          )}
         </div>
       </div>
     </article>
@@ -178,6 +202,7 @@ export function WorkShowcase({
   items,
   filters,
   className = 'bg-white py-14 sm:py-20',
+  variant = 'default',
 }: {
   id?: string
   eyebrowKey?: DictKey
@@ -186,6 +211,8 @@ export function WorkShowcase({
   items: WorkItem[]
   filters: WorkFilterDef[]
   className?: string
+  /** 'home' = single explore CTA per card instead of details/WhatsApp */
+  variant?: 'default' | 'home'
 }) {
   const { t } = useApp()
   const [filter, setFilter] = useState<WorkFilterValue>('all')
@@ -225,13 +252,13 @@ export function WorkShowcase({
         <div className="our-work-grid">
           {visible.map((item, i) => (
             <Reveal key={item.id} delay={(i % 3) * 70} className="h-full">
-              <WorkCard item={item} onDetails={setDetailsFor} />
+              <WorkCard item={item} onDetails={setDetailsFor} variant={variant} />
             </Reveal>
           ))}
         </div>
       </div>
 
-      <WorkDetailsDialog item={detailsFor} onClose={() => setDetailsFor(null)} />
+      {variant !== 'home' && <WorkDetailsDialog item={detailsFor} onClose={() => setDetailsFor(null)} />}
     </section>
   )
 }

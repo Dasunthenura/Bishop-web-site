@@ -49,6 +49,8 @@ type ForgeFilter = ForgeThemeKey
 
 interface ServiceDef {
   id: string
+  /** stable deep-link anchor, e.g. /software?category=business#custom-pos */
+  anchor: string
   category: ServiceCategory
   icon: ComponentType<{ size?: number | string; strokeWidth?: number | string }>
   title: DictKey
@@ -80,6 +82,7 @@ const FILTERS: { value: ForgeFilter; label: DictKey }[] = [
 const SERVICES: ServiceDef[] = [
   {
     id: 'pos',
+    anchor: 'custom-pos',
     category: 'business',
     icon: Store,
     title: 'software.svc1Primary',
@@ -92,6 +95,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'websites',
+    anchor: 'business-websites',
     category: 'business',
     icon: Globe2,
     title: 'software.svcWebTitle',
@@ -103,6 +107,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'mobile-apps',
+    anchor: 'mobile-apps',
     category: 'business',
     icon: Smartphone,
     title: 'software.svcMobileTitle',
@@ -114,6 +119,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'maintenance',
+    anchor: 'maintenance',
     category: 'business',
     icon: ShieldCheck,
     title: 'software.svc4Primary',
@@ -125,6 +131,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'wedding-invitations',
+    anchor: 'wedding-invitations',
     category: 'personal',
     icon: Heart,
     title: 'software.svcWeddingTitle',
@@ -136,6 +143,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'digital-cv',
+    anchor: 'portfolios-bio-cards',
     category: 'personal',
     icon: FileText,
     title: 'software.svcCvTitle',
@@ -147,6 +155,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'solo-booking',
+    anchor: 'solo-booking',
     category: 'personal',
     icon: CalendarCheck,
     title: 'software.svcSoloTitle',
@@ -158,6 +167,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'whatsapp-chatbots',
+    anchor: 'whatsapp-chatbots',
     category: 'automation',
     icon: Bot,
     title: 'software.svcBotTitle',
@@ -169,6 +179,7 @@ const SERVICES: ServiceDef[] = [
   },
   {
     id: 'ai-workflows',
+    anchor: 'ai-workflows',
     category: 'automation',
     icon: Sparkles,
     title: 'software.svcAiTitle',
@@ -202,12 +213,15 @@ function StageCard({
   animated,
   reveal,
   onDetails,
+  spotlight = false,
 }: {
   service: ServiceDef
   progress: MotionValue<number>
   animated: boolean
   reveal: [number, number]
   onDetails: (service: ServiceDef) => void
+  /** deep-link highlight — independent of the reveal animation */
+  spotlight?: boolean
 }) {
   const { t } = useApp()
   const Icon = service.icon
@@ -232,12 +246,12 @@ function StageCard({
   return (
     <motion.article
       ref={cardRef as never}
-      id={`forge-service-${service.id}`}
+      id={service.anchor}
       data-category={service.category}
       aria-label={title}
       aria-current={active ? 'step' : undefined}
       style={animated ? { opacity: cardOpacity, y: cardY } : undefined}
-      className={`forge-card${active ? ' is-active' : ''}`}
+      className={`forge-card${active ? ' is-active' : ''}${spotlight ? ' forge-card--spotlight' : ''}`}
     >
       <div className="forge-badge-row">
         <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
@@ -382,16 +396,19 @@ function MobileStageCard({
   service,
   t,
   onDetails,
+  spotlight = false,
 }: {
   service: ServiceDef
   t: (key: DictKey, vars?: Record<string, string | number>) => string
   onDetails: (service: ServiceDef) => void
+  /** deep-link highlight — independent of the reveal animation */
+  spotlight?: boolean
 }) {
   const Icon = service.icon
   const title = t(service.title)
   const href = waLink(t('software.cardMessageAsk', { svc: title }))
   return (
-    <article data-forge-card data-category={service.category} className="forge-card forge-mobile-card">
+    <article id={service.anchor} data-forge-card data-category={service.category} className={`forge-card forge-mobile-card${spotlight ? ' forge-card--spotlight' : ''}`}>
       <div className="forge-badge-row">
         <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
       </div>
@@ -586,12 +603,77 @@ function readSafeAreaTop(): number {
 }
 
 function ForgeSequence({ reduced }: { reduced: boolean }) {
-  const { t } = useApp()
+  const { t, route } = useApp()
   const isMobile = useMobile()
+  /* Deep link: /software?category=<category>#<service anchor>. The router
+     hands us the params, so direct visits, in-app navigation and
+     Back/Forward all activate the same category + theme. Absent or invalid
+     category falls back to All. */
+  const routeCategoryRaw = route.name === 'software' ? route.category : undefined
+  const routeHash = route.name === 'software' ? route.hash : undefined
+  const routeCategory: ForgeFilter | undefined =
+    routeCategoryRaw === 'business' || routeCategoryRaw === 'personal' || routeCategoryRaw === 'automation'
+      ? routeCategoryRaw
+      : undefined
   /* category filter — lives here so the sequence (and the single Bishop
      instance inside it) stays mounted across filter changes; only the
      visible card list + palette change. No intro replay. */
-  const [filter, setFilter] = useState<ForgeFilter>('all')
+  const [filter, setFilter] = useState<ForgeFilter>(() => routeCategory ?? 'all')
+  /* Sync when the URL's category changes while this page stays mounted
+     (e.g. browser Back/Forward between deep links). Manual filter clicks
+     never touch the URL, so this can't fight the user's own selection. */
+  useEffect(() => {
+    if (routeCategory) setFilter(routeCategory)
+  }, [routeCategory])
+  /* Deep-link arrival: once the filtered list has rendered the target card,
+     scroll it under the sticky header/rail and pulse it once. Guarded to a
+     single run per deep-link navigation; unknown hashes simply never match
+     and the page stays put. */
+  const [spotlight, setSpotlight] = useState<string | null>(null)
+  const deepLinkHandledRef = useRef<string | null>(null)
+  useEffect(() => {
+    if (!routeHash) return
+    const key = `${routeCategoryRaw ?? ''}|${routeHash}`
+    if (deepLinkHandledRef.current === key) return
+    deepLinkHandledRef.current = key
+    let cancelled = false
+    let tries = 0
+    let spotTimer: ReturnType<typeof setTimeout> | undefined
+    let clearTimer: ReturnType<typeof setTimeout> | undefined
+    const seek = () => {
+      if (cancelled) return
+      const el = document.getElementById(routeHash)
+      if (el && el.classList.contains('forge-card')) {
+        const headerH = document.querySelector('[data-site-header]')?.getBoundingClientRect().height ?? 88
+        let offset = headerH + 14
+        if (window.matchMedia('(max-width: 767px)').matches) {
+          const rail = sequenceRef.current?.querySelector<HTMLElement>('.forge-rail')
+          offset = Math.max(offset, 76 + (rail?.offsetHeight ?? 118) + 10)
+        }
+        const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset)
+        window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+        const light = () => {
+          if (!cancelled) setSpotlight(routeHash)
+        }
+        if (reduced) light()
+        else spotTimer = setTimeout(light, 320)
+        clearTimer = setTimeout(
+          () => {
+            if (!cancelled) setSpotlight(null)
+          },
+          reduced ? 1800 : 2120,
+        )
+        return
+      }
+      if (tries++ < 120) requestAnimationFrame(seek)
+    }
+    requestAnimationFrame(seek)
+    return () => {
+      cancelled = true
+      if (spotTimer) clearTimeout(spotTimer)
+      if (clearTimer) clearTimeout(clearTimer)
+    }
+  }, [routeCategoryRaw, routeHash, reduced])
   const visibleServices = useMemo(
     () => (filter === 'all' ? SERVICES : SERVICES.filter((s) => s.category === filter)),
     [filter],
@@ -838,7 +920,7 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
           <ol className="forge-mobile-card-list">
             {visibleServices.map((service) => (
               <li key={service.id}>
-                <MobileStageCard service={service} t={t} onDetails={setDetailsFor} />
+                <MobileStageCard service={service} t={t} onDetails={setDetailsFor} spotlight={spotlight === service.anchor} />
               </li>
             ))}
           </ol>
@@ -879,6 +961,7 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
               animated={!reduced}
               reveal={revealWindow(i, visibleServices.length)}
               onDetails={setDetailsFor}
+              spotlight={spotlight === service.anchor}
             />
           ))}
         </div>

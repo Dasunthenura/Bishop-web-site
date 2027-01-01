@@ -1810,3 +1810,42 @@ html[lang="si"] .our-work-dialog-title { line-height: 1.4; letter-spacing: 0; }
   gap: 0.6rem;
   margin-top: 1.3rem;
 }
+
+/* --- service deep-link spotlight (independent of the reveal animation) --- */
+.forge-card--spotlight {
+  animation: forge-spotlight 1.8s ease-out both;
+}
+@keyframes forge-spotlight {
+  0% {
+    border-color: var(--forge-accent-deep);
+    box-shadow:
+      0 0 0 3px rgba(var(--forge-glow-rgb), 0.55),
+      0 18px 44px -22px rgba(var(--forge-glow-rgb), 0.55);
+  }
+  55% {
+    border-color: var(--forge-accent-deep);
+    box-shadow:
+      0 0 0 3px rgba(var(--forge-glow-rgb), 0.28),
+      0 18px 44px -22px rgba(var(--forge-glow-rgb), 0.35);
+  }
+  100% {
+    border-color: var(--color-line);
+    box-shadow: 0 0 0 0 rgba(var(--forge-glow-rgb), 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forge-card--spotlight {
+    animation: none;
+    border-color: var(--forge-accent-deep);
+    box-shadow:
+      0 0 0 3px rgba(var(--forge-glow-rgb), 0.4),
+      0 18px 44px -22px rgba(var(--forge-glow-rgb), 0.35);
+  }
+}
+/* phones: the sticky bishop rail (top 4.75rem + ~118px artwork) sits above
+   the cards, so deep-linked cards need extra scroll margin */
+@media (max-width: 767px) {
+  .forge-card { scroll-margin-top: 208px; }
+}
+/* home work cards: single full-width explore CTA */
+.our-work-btn-explore { flex: 1 1 100%; width: 100%; }

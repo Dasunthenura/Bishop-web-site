@@ -580,6 +580,7 @@ export default function HomePage() {
       <SoftwarePreview />
       <WorkShowcase
         id="our-work"
+        variant="home"
         eyebrowKey="works.eyebrow"
         titleKey="works.title"
         leadKey="works.lead"

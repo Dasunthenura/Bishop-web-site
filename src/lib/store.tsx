@@ -24,9 +24,9 @@ type Route =
   | { name: 'store' }
   | { name: 'games' }
   | { name: 'game-detail'; slug: string }
-  | { name: 'repair' }
+  | { name: 'repair'; hash?: string }
   | { name: 'services' }
-  | { name: 'software'; hash?: string }
+  | { name: 'software'; hash?: string; category?: string }
   | { name: 'contact' }
   | { name: 'admin' }
   | { name: 'privacy' }
@@ -34,20 +34,25 @@ type Route =
   | { name: 'notfound' }
 
 const parsePath = (rawPath: string): Route => {
-  const [pathname, search = ''] = rawPath.split('?')
-  const ref = new URLSearchParams(search).get('ref') || undefined
-  const hashIdx = pathname.indexOf('#')
-  const hash = hashIdx >= 0 ? pathname.slice(hashIdx + 1) : undefined
-  const clean = (hashIdx >= 0 ? pathname.slice(0, hashIdx) : pathname).replace(/\/+$/, '') || '/'
+  // Hash always comes last in a URL (path?query#hash) — split it off first so
+  // query params such as ?category=business survive alongside it.
+  const hashIdx = rawPath.indexOf('#')
+  const hash = hashIdx >= 0 ? rawPath.slice(hashIdx + 1) : undefined
+  const noHash = hashIdx >= 0 ? rawPath.slice(0, hashIdx) : rawPath
+  const [pathname, search = ''] = noHash.split('?')
+  const params = new URLSearchParams(search)
+  const ref = params.get('ref') || undefined
+  const category = params.get('category') || undefined
+  const clean = pathname.replace(/\/+$/, '') || '/'
   if (clean === '/') return { name: 'home' }
   if (clean === '/track') return { name: 'track', ref }
   if (clean === '/store') return { name: 'store' }
   if (clean === '/store/games') return { name: 'games' }
   if (clean.startsWith('/store/games/')) return { name: 'game-detail', slug: decodeURIComponent(clean.slice('/store/games/'.length)) }
-  if (clean === '/repair') return { name: 'repair' }
+  if (clean === '/repair') return { name: 'repair', hash }
   if (clean === '/services') return { name: 'services' }
   if (clean === '/store/services') return { name: 'store' }
-  if (clean === '/software') return { name: 'software', hash }
+  if (clean === '/software') return { name: 'software', hash, category }
   if (clean === '/contact') return { name: 'contact' }
   if (clean.startsWith('/admin')) return { name: 'admin' }
   if (clean === '/privacy') return { name: 'privacy' }
@@ -62,9 +67,12 @@ export const routeToPath = (route: Route) => {
     case 'store': return '/store'
     case 'games': return '/store/games'
     case 'game-detail': return `/store/games/${encodeURIComponent(route.slug)}`
-    case 'repair': return '/repair'
+    case 'repair': return route.hash ? `/repair#${route.hash}` : '/repair'
     case 'services': return '/services'
-    case 'software': return route.hash ? `/software#${route.hash}` : '/software'
+    case 'software': {
+      const query = route.category ? `?category=${encodeURIComponent(route.category)}` : ''
+      return `/software${query}${route.hash ? `#${route.hash}` : ''}`
+    }
     case 'contact': return '/contact'
     case 'admin': return '/admin'
     case 'privacy': return '/privacy'
@@ -185,7 +193,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRoute(target)
     setMenuOpen(false)
     const hash = (target as { hash?: string }).hash
-    if (hash) {
+    // Software deep links (?category=x#card) are scrolled + highlighted by the
+    // software page itself once its filter is applied — don't race it here.
+    const softwareDeepLink = target.name === 'software' && !!(target as { category?: string }).category
+    if (hash && !softwareDeepLink) {
       // the destination page may still be lazy-loading; retry briefly, then give up
       let tries = 0
       const seek = () => {

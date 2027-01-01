@@ -37,6 +37,8 @@ export interface WorkItem {
   /** optional working demo/live link — omit when unverified */
   demoUrl?: string
   url?: string
+  /** Home-card CTA destination (service deep link or /repair#our-work) */
+  explore?: string
 }
 
 export const CATEGORY_LABEL_KEYS: Record<WorkCategory, DictKey> = {
@@ -74,6 +76,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.vikkaBody',
     detail: 'works.vikkaDetail',
     tags: ['works.vikkaTag1', 'works.vikkaTag2'],
+    explore: '/software?category=business#business-websites',
   },
   {
     id: 'retail-pos-demo',
@@ -87,6 +90,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.posBody',
     detail: 'works.posDetail',
     tags: ['works.posTag1', 'works.posTag2', 'works.posTag3'],
+    explore: '/software?category=business#custom-pos',
   },
   {
     id: 'business-website-demo',
@@ -100,6 +104,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.webBody',
     detail: 'works.webDetail',
     tags: ['works.webTag1', 'works.webTag2', 'works.webTag3'],
+    explore: '/software?category=business#business-websites',
   },
   {
     id: 'wedding-invitation-demo',
@@ -113,6 +118,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.weddingBody',
     detail: 'works.weddingDetail',
     tags: ['works.weddingTag1', 'works.weddingTag2'],
+    explore: '/software?category=personal#wedding-invitations',
   },
   {
     id: 'cv-bio-card-demo',
@@ -126,6 +132,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.cvBody',
     detail: 'works.cvDetail',
     tags: ['works.cvTag1', 'works.cvTag2'],
+    explore: '/software?category=personal#portfolios-bio-cards',
   },
   {
     id: 'whatsapp-chatbot-demo',
@@ -139,6 +146,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.botBody',
     detail: 'works.botDetail',
     tags: ['works.botTag1', 'works.botTag2'],
+    explore: '/software?category=automation#whatsapp-chatbots',
   },
   {
     id: 'ai-smart-replies-sample',
@@ -152,6 +160,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.aiBody',
     detail: 'works.aiDetail',
     tags: ['works.aiTag1', 'works.aiTag2'],
+    explore: '/software?category=automation#ai-workflows',
   },
   {
     id: 'pc-diagnostic-sample',
@@ -165,6 +174,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.diagBody',
     detail: 'works.diagDetail',
     tags: ['works.diagTag1', 'works.diagTag2'],
+    explore: '/repair#our-work',
   },
   {
     id: 'ssd-upgrade-sample',
@@ -178,6 +188,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.ssdBody',
     detail: 'works.ssdDetail',
     tags: ['works.ssdTag1', 'works.ssdTag2'],
+    explore: '/repair#our-work',
   },
   {
     id: 'laptop-hardware-repair-sample',
@@ -191,6 +202,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.hwBody',
     detail: 'works.hwDetail',
     tags: ['works.hwTag1', 'works.hwTag2'],
+    explore: '/repair#our-work',
   },
 ]
 

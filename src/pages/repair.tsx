@@ -312,6 +312,7 @@ export default function RepairPage() {
 
       {/* our repair work */}
       <WorkShowcase
+        id="our-work"
         titleKey="works.repairTitle"
         leadKey="works.repairLead"
         items={repairWorks}
