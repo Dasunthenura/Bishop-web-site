@@ -2016,3 +2016,18 @@ html[lang="si"] .our-work-panel-body { line-height: 1.8; }
 /* Home grid: an expanded card must not stretch its neighbours — cards keep
    their natural (collapsed) height, only the grid row below moves down. */
 .our-work-grid--home .our-work-card { height: auto; }
+
+/* Admin-managed rich work details (Home expanded panel + dialogs) */
+.our-work-panel-body + .our-work-panel-body,
+.our-work-dialog-body + .our-work-dialog-body { margin-top: 0.55em; }
+.our-work-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: #0b5f58;
+  text-decoration: none;
+}
+.our-work-panel-link:hover { text-decoration: underline; }

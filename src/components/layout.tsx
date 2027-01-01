@@ -295,9 +295,9 @@ export function Footer({ className = '' }: { className?: string }) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-5 text-[11.5px] text-white/40 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-5 text-[11.5px] text-white/40 sm:flex-row sm:items-center sm:justify-between md:pr-24">
           <p>© {year} {site.brand}. {t('footer.rights')}</p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <button type="button" onClick={() => navigate('/privacy')} className="hover:text-white/70">{t('footer.privacy')}</button>
             <button type="button" onClick={() => navigate('/terms')} className="hover:text-white/70">{t('footer.terms')}</button>
             <button type="button" onClick={() => navigate('/admin')} className="hover:text-white/70">{t('nav.admin')}</button>

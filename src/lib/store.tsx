@@ -85,7 +85,7 @@ interface AppContextValue {
   lang: Lang
   setLang: (l: Lang) => void
   toggleLang: () => void
-  t: (key: DictKey, vars?: Record<string, string | number>) => string
+  t: (key: DictKey | string, vars?: Record<string, string | number>) => string
   route: Route
   navigate: (route: Route | string, opts?: { replace?: boolean; ref?: string; hash?: string }) => void
   menuOpen: boolean
@@ -164,7 +164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [lang])
 
   const t = useCallback(
-    (key: DictKey, vars?: Record<string, string | number>) => {
+    (key: DictKey | string, vars?: Record<string, string | number>) => {
       const table = dict[lang] as Record<string, string>
       let value = table[key] ?? (dict.en as Record<string, string>)[key] ?? key
       if (vars) {

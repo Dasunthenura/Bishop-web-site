@@ -23,6 +23,47 @@ function workMessageKey(item: WorkItem): DictKey {
   return item.kind === 'repair' ? 'works.whatsappRepair' : 'works.whatsappSoftware'
 }
 
+/** Only http(s) project URLs ever render as links. */
+function siteUrl(item: WorkItem): string | undefined {
+  const raw = (item.workUrl || item.demoUrl || item.url || '').trim()
+  if (!raw) return undefined
+  try {
+    const parsed = new URL(raw)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? raw : undefined
+  } catch {
+    return undefined
+  }
+}
+
+function siteLinkLabel(item: WorkItem, t: (key: string) => string): string {
+  return item.linkLabel?.trim() || t('works.visitSite')
+}
+
+function whatsappHref(item: WorkItem, t: (key: string, vars?: Record<string, string | number>) => string): string {
+  const custom = item.whatsappMessage?.trim()
+  return waLink(custom || t(workMessageKey(item), { work: t(item.title) }))
+}
+
+function descriptionParagraphs(item: WorkItem): string[] | null {
+  const text = item.description?.trim()
+  return text ? text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean) : null
+}
+
+function CheckList({ values }: { values: string[] }) {
+  return (
+    <ul className="our-work-dialog-list">
+      {values.map((value, i) => (
+        <li key={`${value}-${i}`}>
+          <span className="our-work-check" aria-hidden="true">
+            <Check size={10} strokeWidth={3.4} />
+          </span>
+          {value}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /* ------------------------------------------------------------------ */
 /* Details dialog — native <dialog>, same pattern as the service cards */
 /* ------------------------------------------------------------------ */
@@ -83,19 +124,23 @@ function WorkDetailsDialog({
             <span className="our-work-dialog-status">{t(STATUS_LABEL_KEYS[item.status])}</span>
           </div>
           <h2 id="our-work-dialog-title" className="our-work-dialog-title">{t(item.title)}</h2>
-          <p className="our-work-dialog-body">{t(item.detail)}</p>
+          {descriptionParagraphs(item) ? (
+            descriptionParagraphs(item)!.map((paragraph, i) => (
+              <p key={i} className="our-work-dialog-body">{paragraph}</p>
+            ))
+          ) : (
+            <p className="our-work-dialog-body">{t(item.detail)}</p>
+          )}
 
           <h3 className="our-work-dialog-h">{t('works.included')}</h3>
-          <ul className="our-work-dialog-list">
-            {item.tags.map((key) => (
-              <li key={key}>
-                <span className="our-work-check" aria-hidden="true">
-                  <Check size={10} strokeWidth={3.4} />
-                </span>
-                {t(key)}
-              </li>
-            ))}
-          </ul>
+          <CheckList values={item.tags.map((key) => t(key))} />
+
+          {!!item.highlights?.length && (
+            <>
+              <h3 className="our-work-dialog-h">{t('works.keyFeatures')}</h3>
+              <CheckList values={item.highlights} />
+            </>
+          )}
 
           <h3 className="our-work-dialog-h">{t('software.detailsStartTitle')}</h3>
           <ol className="our-work-dialog-steps">
@@ -107,16 +152,16 @@ function WorkDetailsDialog({
           <div className="our-work-dialog-actions">
             <a
               className="btn btn-whatsapp"
-              href={waLink(t(workMessageKey(item), { work: t(item.title) }))}
+              href={whatsappHref(item, t)}
               target="_blank"
               rel="noopener noreferrer"
             >
               <WhatsAppIcon size={16} />
               <span>{t('software.cardWaLabel')}</span>
             </a>
-            {(item.workUrl || item.demoUrl || item.url) && (
-              <a className="btn btn-ghost" href={item.workUrl ?? item.demoUrl ?? item.url} target="_blank" rel="noopener noreferrer">
-                {t('works.viewWork')}
+            {siteUrl(item) && (
+              <a className="btn btn-primary" href={siteUrl(item)} target="_blank" rel="noopener noreferrer">
+                <span>{siteLinkLabel(item, t)}</span>
                 <ArrowUpRight size={15} aria-hidden="true" />
               </a>
             )}
@@ -197,19 +242,47 @@ function WorkCard({
                 {item.image && (
                   <img className="our-work-panel-img" src={item.image} alt={t(item.imageAlt)} loading="lazy" decoding="async" />
                 )}
-                <h4 className="our-work-dialog-h">{t('works.overview')}</h4>
-                <p className="our-work-panel-body">{t(item.detail)}</p>
-                <h4 className="our-work-dialog-h">{t('works.keyFeatures')}</h4>
-                <ul className="our-work-dialog-list">
-                  {item.tags.map((key) => (
-                    <li key={key}>
-                      <span className="our-work-check" aria-hidden="true">
-                        <Check size={10} strokeWidth={3.4} />
-                      </span>
-                      {t(key)}
-                    </li>
-                  ))}
-                </ul>
+                {(descriptionParagraphs(item) || item.detail) && (
+                  <>
+                    <h4 className="our-work-dialog-h">{t('works.overview')}</h4>
+                    {descriptionParagraphs(item) ? (
+                      descriptionParagraphs(item)!.map((paragraph, i) => (
+                        <p key={i} className="our-work-panel-body">{paragraph}</p>
+                      ))
+                    ) : (
+                      <p className="our-work-panel-body">{t(item.detail)}</p>
+                    )}
+                  </>
+                )}
+                {!!item.highlights?.length ? (
+                  <>
+                    <h4 className="our-work-dialog-h">{t('works.keyFeatures')}</h4>
+                    <CheckList values={item.highlights} />
+                    {item.tags.length > 0 && (
+                      <div className="our-work-tags">
+                        {item.tags.map((key, i) => (
+                          <span key={`${key}-${i}`} className="our-work-tag">{t(key)}</span>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : item.tags.length > 0 ? (
+                  <>
+                    <h4 className="our-work-dialog-h">{t('works.keyFeatures')}</h4>
+                    <CheckList values={item.tags.map((key) => t(key))} />
+                  </>
+                ) : null}
+                {siteUrl(item) && (
+                  <a
+                    className="our-work-panel-link"
+                    href={siteUrl(item)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>{siteLinkLabel(item, t)}</span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                )}
               </div>
             </div>
             <div className="our-work-expand-row">
@@ -234,7 +307,7 @@ function WorkCard({
               </button>
               <a
                 className="our-work-btn our-work-btn-ghost"
-                href={waLink(t(workMessageKey(item), { work: title }))}
+                href={whatsappHref(item, t)}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`${t('software.cardWaLabel')} — ${title}`}

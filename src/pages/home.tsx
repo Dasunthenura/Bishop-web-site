@@ -27,7 +27,7 @@ import { TrackSearch } from '../components/track-search'
 import { ProductCard } from '../components/store-card'
 import { PublicServiceRow } from '../components/service-board'
 import { WorkShowcase } from '../components/work-showcase'
-import { WORKS } from '../data/works'
+import { mergeWorks } from '../data/works'
 
 /* --------------------------------- hero -------------------------------- */
 
@@ -570,6 +570,7 @@ function LocationStrip() {
 }
 
 export default function HomePage() {
+  const { projects } = useApp()
   return (
     <>
       <Hero />
@@ -584,7 +585,7 @@ export default function HomePage() {
         eyebrowKey="works.eyebrow"
         titleKey="works.title"
         leadKey="works.lead"
-        items={WORKS}
+        items={mergeWorks(projects)}
         filters={[
           { value: 'all', label: 'software.filterAll' },
           { value: 'websites', label: 'works.catWebsites' },

@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Activity, Boxes, ClipboardList, Download, Gamepad2, ImagePlus, KeyRound, LayoutDashboard, LogOut, Package, Plus, RefreshCw, Save, Settings, ShieldAlert, Trash2, Upload, Wrench } from 'lucide-react'
+import { Activity, Boxes, Briefcase, ClipboardList, Download, Gamepad2, ImagePlus, KeyRound, LayoutDashboard, LogOut, Package, Plus, RefreshCw, Save, Settings, ShieldAlert, Trash2, Upload, Wrench } from 'lucide-react'
 import { adminRoleForUser, cloudAccessToken, cloudSignIn, cloudSignOut, currentCloudAdmin, supabase, supabaseConfigured } from '../lib/supabase'
-import { cloudAdminArchiveProduct, cloudAdminCreateProduct, cloudAdminListProducts, cloudAdminUpdateProduct, isMissingApi } from '../lib/api'
+import { cloudAdminArchiveProduct, cloudAdminArchiveWork, cloudAdminCreateProduct, cloudAdminCreateWork, cloudAdminListProducts, cloudAdminListWorks, cloudAdminUpdateProduct, cloudAdminUpdateWork, isMissingApi, type CloudWorkRecord } from '../lib/api'
 import type { Product } from '../lib/types'
 import { downloadProductTemplate, exportProducts, previewProductImport } from '../lib/product-spreadsheet'
 import { GameManager } from '../components/admin/game-manager'
 import { ServiceManager, type ServiceAdminAdapter, type AdminService } from '../components/admin/service-manager'
 import { serviceRowFromPackage, type ServiceBookingStatus } from '../lib/services'
 
-type Tab = 'overview' | 'products' | 'categories' | 'games' | 'services' | 'repairs' | 'software' | 'warranties' | 'import' | 'settings'
+type Tab = 'overview' | 'products' | 'categories' | 'games' | 'services' | 'repairs' | 'software' | 'works' | 'warranties' | 'import' | 'settings'
 type Row = Record<string, any>
 const tabs: { id: Tab; label: string; Icon: typeof Package }[] = [
   { id: 'overview', label: 'Dashboard', Icon: LayoutDashboard }, { id: 'products', label: 'Products', Icon: Package },
   { id: 'categories', label: 'Categories', Icon: Boxes }, { id: 'games', label: 'PC Games', Icon: Gamepad2 },
   { id: 'services', label: 'Services & Bookings', Icon: Wrench },
-  { id: 'repairs', label: 'Repair Jobs', Icon: Wrench }, { id: 'software', label: 'Software Projects', Icon: ClipboardList },
+  { id: 'repairs', label: 'Repair Jobs', Icon: Wrench }, { id: 'software', label: 'Software Projects', Icon: ClipboardList }, { id: 'works', label: 'Work Showcase', Icon: Briefcase },
   { id: 'warranties', label: 'Warranty', Icon: KeyRound }, { id: 'import', label: 'Import / Export', Icon: Upload },
   { id: 'settings', label: 'Website Settings', Icon: Settings },
 ]
@@ -104,6 +104,13 @@ export default function CloudAdminPage() {
       } else if (tab === 'software') {
         const result = await supabase.from('software_projects').select('*').order('updated_at',{ascending:false})
         if(result.error) throw result.error; setRows(result.data || [])
+      } else if (tab === 'works') {
+        try { setRows((await cloudAdminListWorks(await cloudAccessToken())) as Row[]) }
+        catch (error) {
+          if (!isMissingApi(error)) throw error
+          const result = await supabase.from('portfolio_projects').select('*').order('sort_order', { ascending: true })
+          if (result.error) throw result.error; setRows(result.data || [])
+        }
       } else if (tab === 'warranties') {
         const result = await supabase.from('warranties').select('*').order('created_at',{ascending:false})
         if(result.error) throw result.error; setRows(result.data || [])
@@ -216,6 +223,35 @@ export default function CloudAdminPage() {
 
 
 
+  const saveWork = async (draft: Row, id?: string) => {
+    if (!supabase) throw new Error('Supabase is not configured.')
+    const row = draft as unknown as CloudWorkRecord
+    if (!String(row.title || '').trim()) throw new Error('Title is required.')
+    for (const [value, label] of [[row.url, 'Live Site / Demo URL'], [row.cover_image_url, 'Cover Image URL']] as const) {
+      if (value) {
+        let valid = false
+        try { const parsed = new URL(String(value)); valid = parsed.protocol === 'http:' || parsed.protocol === 'https:' } catch { valid = false }
+        if (!valid) throw new Error(`${label} must be a valid http(s) URL.`)
+      }
+    }
+    try {
+      const token = await cloudAccessToken()
+      if (id) await cloudAdminUpdateWork(token, id, row)
+      else await cloudAdminCreateWork(token, row)
+    } catch (error) {
+      if (!isMissingApi(error)) throw error
+      if (id) {
+        const result = await supabase.from('portfolio_projects').update(row).eq('id', id)
+        if (result.error) throw result.error
+        await audit('work.updated', 'portfolio_projects', id)
+      } else {
+        const result = await supabase.from('portfolio_projects').insert(row).select('id').single()
+        if (result.error) throw result.error
+        await audit('work.created', 'portfolio_projects', result.data.id)
+      }
+    }
+  }
+
   const saveService = async (form: FormData, kind:'repair'|'software', id?:string) => {
     const client = supabase
     if(!client) throw new Error('Supabase is not configured.')
@@ -269,6 +305,7 @@ export default function CloudAdminPage() {
   {tab==='games'&&<GameManager />}
   {tab==='services'&&<ServiceManager adapter={serviceAdapter} />}
   {(tab==='repairs'||tab==='software')&&<><div className="flex justify-end"><button className="btn btn-primary btn-sm" onClick={()=>setEditing({id:'',status:tab==='repairs'?'job_received':'project_received',progress_percent:0})}><Plus size={14}/>New {tab==='repairs'?'repair':'project'}</button></div>{editing&&<ServiceForm kind={tab==='repairs'?'repair':'software'} row={editing} onCancel={closeEditor} onSubmit={event=>saveServiceForm(event,tab==='repairs'?'repair':'software',editing.id||undefined)} busy={busy}/>}<ItemList rows={rows} primary={tab==='repairs'?'device_model':'project_name'} secondary={r=>`${r.tracking_code_hint} · ${r.status||r.current_phase} · ${r.is_public?'Public tracking on':'Hidden'}`} onEdit={row=>setEditing(row)} /></>}
+  {tab==='works'&&<WorkShowcasePanel rows={rows} onSave={(payload,id)=>void run(async()=>{await saveWork(payload,id)})} onArchive={row=>void run(async()=>{try{await cloudAdminArchiveWork(await cloudAccessToken(),String(row.id))}catch(archiveError){if(!isMissingApi(archiveError))throw archiveError;const {error:fallbackError}=await supabase!.from('portfolio_projects').update({is_published:false}).eq('id',row.id);if(fallbackError)throw fallbackError;await audit('work.archived','portfolio_projects',row.id)}})} />}
   {tab==='warranties'&&<WarrantyPanel rows={rows} onSave={(payload,id)=>void run(async()=>{if(id){const {error}=await supabase!.from('warranties').update(payload).eq('id',id);if(error)throw error}else{const reference=randomCode('WR');const {error}=await supabase!.from('warranties').insert({...payload,reference_hash:await hashCode(reference),reference_hint:referenceHint(reference)});if(error)throw error;setTrackingCode(reference)}})}/>}
   {tab==='settings'&&<SettingsPanel rows={rows} onSave={(payload,id)=>void run(async()=>{const result=id?await supabase!.from('website_settings').update(payload).eq('key',id):await supabase!.from('website_settings').insert(payload);if(result.error)throw result.error})}/>}
   {tab==='import'&&<ImportPanel rows={rows} onFile={async file=>{try{setImportRows(await previewProductImport(file,rows.map(r=>({id:r.id,name:r.name,name_si:'',sku:r.sku,category:r.subcategory||'',brand:r.brand||'',price:r.selling_price_lkr||0,priceLKR:r.selling_price_lkr,priceStatus:r.price_approved?'approved':'draft',stock:r.stock_quantity??0,detail:r.description,image_url:null,imageAlt:'',warranty:r.warranty||'',featured:r.is_featured,published:r.is_published,updated_at:r.updated_at} as Product))))}catch(err){setError(err instanceof Error?err.message:'Import failed.')}}} onApply={review=>void run(async()=>{for(const item of review){if(!item.product)continue;const p=item.product;const existing=rows.find(r=>r.sku.toLowerCase()===p.sku.toLowerCase());const priceApproved=Boolean(existing?.price_approved);await saveProduct({sku:p.sku,name:p.name,brand:p.brand,category_id:categories.find(c=>c.slug===(p.department?.includes('Mobile')?'mobile-accessories':'computer-accessories'))?.id,subcategory:p.category,description:p.detail,specifications:{},selling_price_lkr:existing?.selling_price_lkr??'',proposed_price_lkr:item.priceProvided?p.priceLKR??'':existing?.proposed_price_lkr??'',price_approved:priceApproved,stock_quantity:item.stockProvided?p.stock:existing?.stock_quantity??'',availability:p.availability||'check_availability',warranty:p.warranty,is_featured:p.featured,is_published:existing?.is_published??false,is_archived:false})}setImportRows(null)})} preview={importRows} busy={busy}/>}
@@ -355,4 +392,104 @@ function SettingsPanel({rows,onSave}:{rows:Row[];onSave:(row:Row,id?:string)=>vo
   <div className="flex gap-2"><button className="btn btn-primary btn-sm">{editing?'Update setting':'Save setting'}</button>{editing&&<button type="button" className="btn btn-ghost btn-sm" onClick={()=>{setDraft({key:'',value:'{}',is_public:false});setEditing(undefined)}}>Cancel</button>}</div>
  </form><ItemList rows={rows} primary="key" secondary={r=>`${JSON.stringify(r.value)} · ${r.is_public?'Public':'Private'}`} onEdit={edit}/></>
 }
+const workCategoryOptions: Record<string, string[]> = {
+  software: ['business', 'personal', 'automation'],
+  repair: ['hardware', 'diagnostics', 'upgrades'],
+}
+const showcaseCategoryOptions: Record<string, string[]> = {
+  software: ['websites', 'pos', 'invitations', 'cv', 'automation'],
+  repair: ['repairs'],
+}
+const workStatusOptions = ['live', 'demo', 'sample', 'completed']
+const emptyWork = (): Row => ({
+  title: '', work_type: 'software', category: 'business', showcase_category: 'websites',
+  summary: '', description: '', cover_image_url: '', tagsText: '', url: '', link_label: '',
+  status_badge: 'live', highlightsText: '', whatsapp_message: '',
+  year: String(new Date().getFullYear()), gradient: 'from-emerald-700 to-teal-500', sort_order: 0, is_published: false,
+})
+
+function WorkShowcasePanel({ rows, onSave, onArchive }: { rows: Row[]; onSave: (payload: Row, id?: string) => void; onArchive: (row: Row) => void }) {
+  const [draft, setDraft] = useState<Row>(emptyWork())
+  const [editing, setEditing] = useState<string | undefined>()
+  const update = (key: string, value: unknown) => setDraft(current => ({ ...current, [key]: value }))
+  const setWorkType = (value: string) => setDraft(current => ({
+    ...current, work_type: value,
+    category: workCategoryOptions[value][0],
+    showcase_category: showcaseCategoryOptions[value][0],
+  }))
+  const edit = (row: Row) => {
+    const type = row.work_type === 'repair' ? 'repair' : 'software'
+    setEditing(row.id)
+    setDraft({
+      ...emptyWork(), ...row,
+      work_type: type,
+      category: workCategoryOptions[type].includes(row.category) ? row.category : workCategoryOptions[type][0],
+      showcase_category: showcaseCategoryOptions[type].includes(row.showcase_category) ? row.showcase_category : showcaseCategoryOptions[type][0],
+      cover_image_url: row.cover_image_url || '', url: row.url || '', link_label: row.link_label || '',
+      status_badge: workStatusOptions.includes(row.status_badge) ? row.status_badge : 'live',
+      whatsapp_message: row.whatsapp_message || '', summary: row.summary || '', description: row.description || '',
+      tagsText: (row.tags || []).join(', '),
+      highlightsText: (row.highlights || []).join('\n'),
+      year: row.year || String(new Date().getFullYear()),
+      gradient: row.gradient || 'from-emerald-700 to-teal-500',
+      sort_order: row.sort_order ?? 0,
+      is_published: Boolean(row.is_published),
+    })
+  }
+  const reset = () => { setDraft(emptyWork()); setEditing(undefined) }
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    onSave({
+      title: String(draft.title || '').trim(),
+      summary: String(draft.summary || ''),
+      description: String(draft.description || ''),
+      tags: String(draft.tagsText || '').split(',').map(value => value.trim()).filter(Boolean),
+      highlights: String(draft.highlightsText || '').split('\n').map(value => value.trim()).filter(Boolean),
+      year: String(draft.year || ''),
+      url: String(draft.url || '').trim() || null,
+      cover_image_url: String(draft.cover_image_url || '').trim() || null,
+      link_label: String(draft.link_label || ''),
+      status_badge: draft.status_badge || 'live',
+      whatsapp_message: String(draft.whatsapp_message || ''),
+      work_type: draft.work_type || 'software',
+      category: draft.category,
+      showcase_category: draft.showcase_category,
+      gradient: String(draft.gradient || ''),
+      sort_order: Number(draft.sort_order || 0),
+      is_published: Boolean(draft.is_published),
+    }, editing)
+    reset()
+  }
+  const type = draft.work_type === 'repair' ? 'repair' : 'software'
+  const coverPreview = String(draft.cover_image_url || '')
+  return <>
+    <form className="card grid gap-3 p-4 sm:grid-cols-2" onSubmit={submit}>
+      <p className="text-sm font-semibold text-slate-body sm:col-span-2">{editing ? 'Edit work' : 'Add a new work'} — published works appear in the website showcases.</p>
+      <Field label="Title" value={draft.title} required onChange={v => update('title', v)} />
+      <label className="block text-xs">Type<select className="field mt-1" value={type} onChange={e => setWorkType(e.target.value)}><option value="software">Software</option><option value="repair">Repair</option></select></label>
+      <label className="block text-xs">Category<select className="field mt-1" value={draft.category} onChange={e => update('category', e.target.value)}>{workCategoryOptions[type].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label className="block text-xs">Showcase Category<select className="field mt-1" value={draft.showcase_category} onChange={e => update('showcase_category', e.target.value)}>{showcaseCategoryOptions[type].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+      <label className="block text-xs sm:col-span-2">Short Summary<textarea className="field mt-1" rows={2} value={draft.summary || ''} onChange={e => update('summary', e.target.value)} /></label>
+      <label className="block text-xs sm:col-span-2">Full Description / Case Study<textarea className="field mt-1" rows={5} value={draft.description || ''} onChange={e => update('description', e.target.value)} placeholder="Paragraphs separated by a blank line" /></label>
+      <Field label="Cover Image / Thumbnail URL" value={draft.cover_image_url} onChange={v => update('cover_image_url', v)} />
+      <Field label="Tags / Tech Stack (comma-separated)" value={draft.tagsText} onChange={v => update('tagsText', v)} />
+      <Field label="Live Site / Demo URL" value={draft.url} onChange={v => update('url', v)} />
+      <Field label="Link Button Label" value={draft.link_label} onChange={v => update('link_label', v)} />
+      <label className="block text-xs">Status Badge<select className="field mt-1" value={draft.status_badge || 'live'} onChange={e => update('status_badge', e.target.value)}>{workStatusOptions.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+      <Field label="Year" value={draft.year} onChange={v => update('year', v)} />
+      <label className="block text-xs sm:col-span-2">Highlights / Key Features (one per line)<textarea className="field mt-1" rows={3} value={draft.highlightsText || ''} onChange={e => update('highlightsText', e.target.value)} /></label>
+      <label className="block text-xs sm:col-span-2">WhatsApp Inquiry Message<textarea className="field mt-1" rows={2} value={draft.whatsapp_message || ''} onChange={e => update('whatsapp_message', e.target.value)} placeholder="Leave blank to use the standard message" /></label>
+      <Field label="Card Gradient (e.g. from-emerald-700 to-teal-500)" value={draft.gradient} onChange={v => update('gradient', v)} />
+      <Field label="Display Order" type="number" value={draft.sort_order} onChange={v => update('sort_order', v)} />
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(draft.is_published)} onChange={e => update('is_published', e.target.checked)} />Published (visible on the website)</label>
+      {/^https?:\/\//i.test(coverPreview) && <img src={coverPreview} alt="" className="h-20 w-full max-w-xs rounded-lg border object-cover sm:col-span-2" />}
+      <div className="flex gap-2 sm:col-span-2">
+        <button className="btn btn-primary btn-sm"><Save size={14} />{editing ? 'Update work' : 'Add work'}</button>
+        {editing && <button type="button" className="btn btn-ghost btn-sm" onClick={reset}>Cancel edit</button>}
+      </div>
+    </form>
+    <ItemList rows={rows} primary="title" secondary={r => `${r.work_type || 'software'} · ${r.category || '—'} · ${r.showcase_category || '—'} · ${r.status_badge || '—'} · ${r.is_published ? 'Published' : 'Draft'}`} onEdit={edit} onArchive={onArchive} />
+  </>
+}
+
 function ImportPanel({rows,onFile,onApply,preview,busy}:{rows:Row[];onFile:(file:File)=>void;onApply:(rows:Awaited<ReturnType<typeof previewProductImport>>)=>void;preview:Awaited<ReturnType<typeof previewProductImport>>|null;busy:boolean}) {return <section className="card space-y-4 p-4"><h2 className="font-bold">Cloud product import / export</h2><input type="file" accept=".xlsx,.xls,.csv" ref={undefined} onChange={e=>e.target.files?.[0]&&onFile(e.target.files[0])}/><p className="text-sm text-slate-body">Preview validates the spreadsheet first. Valid rows are written directly to Supabase; blank cells do not clear existing values. New products remain unpublished unless explicitly requested.</p>{preview&&<><p>{preview.filter(r=>r.product).length} valid · {preview.filter(r=>!r.product).length} invalid</p><div className="max-h-72 overflow-auto">{preview.map(r=><p key={`${r.row}:${r.sku}`} className="border-b py-1 text-xs">{r.row} · {r.sku} · {r.issue}</p>)}</div><button disabled={busy} className="btn btn-primary btn-sm" onClick={()=>onApply(preview)}>Import valid rows to Supabase</button></>}</section>}

@@ -11,12 +11,13 @@ import {
   Store,
   Wrench,
 } from 'lucide-react'
-import type { DictKey } from '../lib/i18n'
+import { dict, type DictKey } from '../lib/i18n'
+import type { Project } from '../lib/types'
 
 export type SoftwareCategory = 'business' | 'personal' | 'automation'
 export type RepairCategory = 'hardware' | 'diagnostics' | 'upgrades'
 export type WorkCategory = SoftwareCategory | RepairCategory
-export type WorkStatus = 'project' | 'demo' | 'sample'
+export type WorkStatus = 'project' | 'demo' | 'sample' | 'live' | 'completed'
 /** Home "Our Work" showcase filter category — one explicit value per item. */
 export type HomeCategory = 'websites' | 'pos' | 'invitations' | 'cv' | 'automation' | 'repairs'
 
@@ -33,11 +34,18 @@ export interface WorkItem {
   gradient: [string, string]
   /** optional real screenshot/demo image */
   image?: string
-  imageAlt: DictKey
-  title: DictKey
-  body: DictKey
-  detail: DictKey
-  tags: DictKey[]
+  imageAlt: DictKey | string
+  title: DictKey | string
+  body: DictKey | string
+  detail: DictKey | string
+  tags: (DictKey | string)[]
+  /** rich fields saved from Admin (DB works) — omit empty subsections when absent */
+  description?: string
+  highlights?: string[]
+  /** custom label for the site/demo link (defaults to "Visit Site") */
+  linkLabel?: string
+  /** project-specific WhatsApp inquiry message (falls back to the generic one) */
+  whatsappMessage?: string
   /** optional working demo/live link — omit when unverified */
   demoUrl?: string
   url?: string
@@ -61,6 +69,8 @@ export const STATUS_LABEL_KEYS: Record<WorkStatus, DictKey> = {
   project: 'works.statusProject',
   demo: 'works.statusDemo',
   sample: 'works.statusSample',
+  live: 'works.statusLive',
+  completed: 'works.statusCompleted',
 }
 
 export const HOME_CATEGORY_LABEL_KEYS: Record<HomeCategory, DictKey> = {
@@ -253,4 +263,110 @@ export function workMatches(item: WorkItem, filter: WorkFilterValue): boolean {
 export function homeMatches(item: WorkItem, filter: WorkFilterValue): boolean {
   if (filter === 'all') return true
   return item.homeCategory === filter
+}
+
+/* ------------------------------------------------------------------ */
+/* Database works (Admin-managed portfolio_projects)                   */
+/* ------------------------------------------------------------------ */
+
+const SHOWCASE_ICONS: Record<HomeCategory, ComponentType<{ size?: number | string; strokeWidth?: number | string }>> = {
+  websites: Globe2,
+  pos: Store,
+  invitations: Heart,
+  cv: FileText,
+  automation: Bot,
+  repairs: Wrench,
+}
+
+const SHOWCASE_GRADIENTS: Record<HomeCategory, [string, string]> = {
+  websites: ['#0b5f58', '#0f766e'],
+  pos: ['#0f766e', '#12a594'],
+  invitations: ['#6d4cb3', '#8b6fd6'],
+  cv: ['#58389a', '#6d4cb3'],
+  automation: ['#2459b3', '#3d7bd6'],
+  repairs: ['#047857', '#10b981'],
+}
+
+const SOFTWARE_CATEGORIES: SoftwareCategory[] = ['business', 'personal', 'automation']
+const REPAIR_CATEGORIES: RepairCategory[] = ['hardware', 'diagnostics', 'upgrades']
+const SHOWCASE_CATEGORIES: HomeCategory[] = ['websites', 'pos', 'invitations', 'cv', 'automation', 'repairs']
+
+function statusFromBadge(badge: Project['statusBadge']): WorkStatus {
+  if (badge === 'demo') return 'demo'
+  if (badge === 'sample') return 'sample'
+  if (badge === 'completed') return 'completed'
+  if (badge === 'live') return 'live'
+  return 'project'
+}
+
+/** Adapt a published Admin-managed project into the showcase shape. Older
+ *  records without the rich fields fall back to safe defaults. */
+export function projectToWorkItem(project: Project): WorkItem {
+  const kind: 'software' | 'repair' = project.workType === 'repair' ? 'repair' : 'software'
+  const validCategories: WorkCategory[] = kind === 'repair' ? REPAIR_CATEGORIES : SOFTWARE_CATEGORIES
+  const category = validCategories.includes(project.category as WorkCategory)
+    ? (project.category as WorkCategory)
+    : validCategories[0]
+  const homeCategory: HomeCategory = SHOWCASE_CATEGORIES.includes(project.showcaseCategory as HomeCategory)
+    ? (project.showcaseCategory as HomeCategory)
+    : kind === 'repair'
+      ? 'repairs'
+      : 'websites'
+  const title = project.title || ''
+  const url = project.url?.trim() || undefined
+  return {
+    id: project.id,
+    kind,
+    category,
+    homeCategory,
+    status: statusFromBadge(project.statusBadge),
+    icon: SHOWCASE_ICONS[homeCategory],
+    gradient: SHOWCASE_GRADIENTS[homeCategory],
+    image: project.coverImage?.trim() || undefined,
+    imageAlt: title,
+    title,
+    body: project.summary || '',
+    detail: project.description?.trim() ? '' : project.summary || '',
+    tags: (project.tags ?? []).filter(Boolean),
+    description: project.description?.trim() ? project.description : undefined,
+    highlights: (project.highlights ?? []).map((h) => String(h).trim()).filter(Boolean),
+    linkLabel: project.linkLabel?.trim() ? project.linkLabel : undefined,
+    whatsappMessage: project.whatsappMessage?.trim() ? project.whatsappMessage : undefined,
+    url,
+    workUrl: url,
+  }
+}
+
+function normalizeTitle(value: string): string {
+  return value.trim().toLowerCase()
+}
+
+function staticTitleText(item: WorkItem): string {
+  const en = dict.en as Record<string, string>
+  return normalizeTitle(en[item.title as string] ?? item.title)
+}
+
+/**
+ * Merge published Admin projects into the built-in catalog: a database work
+ * replaces the built-in item it matches (same id, same live URL, or same
+ * title — e.g. VIKKA) so saved edits show instead of the placeholder, and
+ * new database works are appended in their saved order.
+ */
+export function mergeWorks(projects: Project[]): WorkItem[] {
+  if (!projects?.length) return WORKS
+  const merged = [...WORKS]
+  for (const project of projects) {
+    if (!project?.id || !project.title) continue
+    const candidate = projectToWorkItem(project)
+    const projectUrl = project.url?.trim()
+    const index = merged.findIndex((item) => {
+      if (item.id === candidate.id) return true
+      const itemUrl = item.workUrl || item.demoUrl || item.url
+      if (projectUrl && itemUrl && normalizeTitle(projectUrl) === normalizeTitle(itemUrl)) return true
+      return normalizeTitle(project.title) === staticTitleText(item)
+    })
+    if (index >= 0) merged[index] = candidate
+    else merged.push(candidate)
+  }
+  return merged
 }

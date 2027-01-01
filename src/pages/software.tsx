@@ -31,7 +31,7 @@ import { WhatsAppBand } from './home'
 import { BishopAssembly, FORGE_PALETTES, TIGHT_VIEWPORT, type ForgeThemeKey } from '../components/ForgeBishopAssembly'
 import ForgeHeroParticles from '../components/ForgeHeroParticles'
 import { WorkShowcase } from '../components/work-showcase'
-import { softwareWorks } from '../data/works'
+import { mergeWorks } from '../data/works'
 
 /* ------------------------------------------------------------------
    The Digital Forge — transparent floating plexus bishop.
@@ -1074,6 +1074,8 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
 
 export default function SoftwarePage() {
   const reduced = useReducedMotion()
+  const { projects } = useApp()
+  const softwareShowcaseWorks = mergeWorks(projects).filter((w) => w.kind === 'software')
 
   return (
     <div className="page-enter">
@@ -1084,7 +1086,7 @@ export default function SoftwarePage() {
       <WorkShowcase
         titleKey="works.softwareTitle"
         leadKey="works.softwareLead"
-        items={softwareWorks}
+        items={softwareShowcaseWorks}
         filterBy="homeCategory"
         filters={[
           { value: 'all', label: 'software.filterAll' },

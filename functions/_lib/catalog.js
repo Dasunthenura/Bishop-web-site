@@ -103,6 +103,15 @@ export function mapPublicProjects(rows) {
     gradient: row.gradient,
     published: true,
     sort: row.sort_order,
+    workType: row.work_type === 'repair' ? 'repair' : 'software',
+    category: row.category || undefined,
+    showcaseCategory: row.showcase_category || undefined,
+    description: row.description || '',
+    coverImage: row.cover_image_url || null,
+    linkLabel: row.link_label || '',
+    statusBadge: row.status_badge || undefined,
+    highlights: row.highlights || [],
+    whatsappMessage: row.whatsapp_message || '',
   }))
 }
 
@@ -252,5 +261,137 @@ export function updateProductPayload(input, existing) {
   if (patch.sku !== undefined && !patch.sku) throw new ProductInputError('Enter a valid SKU.')
   if (patch.name !== undefined && !patch.name) throw new ProductInputError('Enter a valid product name.')
   if (!existing || typeof existing !== 'object') throw new ProductInputError('This product no longer exists.')
+  return patch
+}
+
+/* --------------------------- work showcase --------------------------- */
+
+export class WorkInputError extends Error {
+  constructor(message) {
+    super(message)
+    this.name = 'WorkInputError'
+  }
+}
+
+export const WORK_TYPES = ['software', 'repair']
+export const WORK_CATEGORIES = {
+  software: ['business', 'personal', 'automation'],
+  repair: ['hardware', 'diagnostics', 'upgrades'],
+}
+export const SHOWCASE_CATEGORIES = {
+  software: ['websites', 'pos', 'invitations', 'cv', 'automation'],
+  repair: ['repairs'],
+}
+export const WORK_STATUS_BADGES = ['live', 'demo', 'sample', 'completed']
+
+const workText = (value, max, label, { required = false } = {}) => {
+  if (value === null || value === undefined) {
+    if (required) throw new WorkInputError(`Enter a valid ${label}.`)
+    return ''
+  }
+  if (typeof value !== 'string') throw new WorkInputError(`Enter a valid ${label}.`)
+  const trimmed = value.trim()
+  if (required && !trimmed) throw new WorkInputError(`Enter a valid ${label}.`)
+  if (trimmed.length > max) throw new WorkInputError(`Enter a valid ${label}.`)
+  return trimmed
+}
+
+const workUrl = (value, label) => {
+  if (value === null || value === undefined || (typeof value === 'string' && !value.trim())) return null
+  if (typeof value !== 'string' || value.trim().length > 500) throw new WorkInputError(`Enter a valid ${label} URL.`)
+  let parsed
+  try { parsed = new URL(value.trim()) } catch { throw new WorkInputError(`Enter a valid ${label} URL.`) }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new WorkInputError(`Enter a valid ${label} URL.`)
+  return parsed.toString()
+}
+
+const workStringList = (value, maxItems, maxLength, label) => {
+  if (value === null || value === undefined) return []
+  if (!Array.isArray(value)) throw new WorkInputError(`Enter ${label} as a list.`)
+  const cleaned = value.map((item) => {
+    if (typeof item !== 'string') throw new WorkInputError(`Enter valid ${label}.`)
+    return item.trim()
+  }).filter(Boolean)
+  if (cleaned.length > maxItems || cleaned.some((item) => item.length > maxLength)) {
+    throw new WorkInputError(`Enter valid ${label}.`)
+  }
+  return cleaned
+}
+
+function normalizeWorkInput(input, existing = null) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new WorkInputError('The request contains invalid data.')
+  }
+  const has = (key) => Object.prototype.hasOwnProperty.call(input, key) && input[key] !== undefined
+  const pick = (key, fallback) => {
+    if (has(key)) return input[key]
+    if (existing && existing[key] !== undefined) return existing[key]
+    return fallback
+  }
+  const workType = pick('work_type', 'software')
+  if (!WORK_TYPES.includes(workType)) throw new WorkInputError('Select a valid work type.')
+  const category = pick('category', WORK_CATEGORIES[workType][0])
+  if (!WORK_CATEGORIES[workType].includes(category)) {
+    throw new WorkInputError(`Select a valid category for ${workType} work.`)
+  }
+  const showcaseCategory = pick('showcase_category', SHOWCASE_CATEGORIES[workType][0])
+  if (!SHOWCASE_CATEGORIES[workType].includes(showcaseCategory)) {
+    throw new WorkInputError(`Select a valid showcase category for ${workType} work.`)
+  }
+  const statusBadge = pick('status_badge', 'live')
+  if (!WORK_STATUS_BADGES.includes(statusBadge)) throw new WorkInputError('Select a valid status badge.')
+  const sortRaw = pick('sort_order', 0)
+  const sortOrder = typeof sortRaw === 'number' ? sortRaw : Number(sortRaw)
+  if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) {
+    throw new WorkInputError('Enter a valid display order.')
+  }
+  const isPublished = pick('is_published', false)
+  if (typeof isPublished !== 'boolean') throw new WorkInputError('Enter a valid publication value.')
+  const descriptionRaw = pick('description', '')
+  let description = ''
+  if (descriptionRaw !== null && descriptionRaw !== undefined) {
+    if (typeof descriptionRaw !== 'string' || descriptionRaw.length > 5000) {
+      throw new WorkInputError('Enter valid work details.')
+    }
+    description = descriptionRaw
+  }
+  const currentYear = String(new Date().getFullYear())
+  return {
+    title: workText(pick('title', ''), 200, 'title', { required: true }),
+    summary: workText(pick('summary', ''), 500, 'summary'),
+    description,
+    tags: workStringList(pick('tags', []), 12, 40, 'tags'),
+    highlights: workStringList(pick('highlights', []), 8, 200, 'highlights'),
+    year: workText(pick('year', currentYear), 20, 'year') || currentYear,
+    url: workUrl(pick('url', null), 'site'),
+    cover_image_url: workUrl(pick('cover_image_url', null), 'cover image'),
+    link_label: workText(pick('link_label', ''), 60, 'link button label'),
+    status_badge: statusBadge,
+    whatsapp_message: workText(pick('whatsapp_message', ''), 500, 'WhatsApp message'),
+    work_type: workType,
+    category,
+    showcase_category: showcaseCategory,
+    gradient: workText(pick('gradient', ''), 80, 'card gradient') || 'from-emerald-700 to-teal-500',
+    sort_order: sortOrder,
+    is_published: isPublished,
+  }
+}
+
+export function createWorkPayload(input) {
+  return normalizeWorkInput(input)
+}
+
+/** Patch only the columns whose validated value differs from the stored row. */
+export function updateWorkPayload(input, existing) {
+  if (!existing || typeof existing !== 'object') throw new WorkInputError('This work no longer exists.')
+  const normalized = normalizeWorkInput(input, existing)
+  const patch = {}
+  for (const [key, value] of Object.entries(normalized)) {
+    const current = existing[key]
+    const same = Array.isArray(value)
+      ? JSON.stringify(value) === JSON.stringify(current ?? [])
+      : value === current
+    if (!same) patch[key] = value
+  }
   return patch
 }
