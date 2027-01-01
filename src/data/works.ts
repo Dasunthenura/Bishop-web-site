@@ -80,6 +80,7 @@ export const WORKS: WorkItem[] = [
     detail: 'works.vikkaDetail',
     tags: ['works.vikkaTag1', 'works.vikkaTag2'],
     explore: '/software?category=business#business-websites',
+    workUrl: 'https://vikka.pages.dev/',
   },
   {
     id: 'retail-pos-demo',

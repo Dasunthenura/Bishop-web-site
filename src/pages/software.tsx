@@ -620,10 +620,11 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
      visible card list + palette change. No intro replay. */
   const [filter, setFilter] = useState<ForgeFilter>(() => routeCategory ?? 'all')
   /* Sync when the URL's category changes while this page stays mounted
-     (e.g. browser Back/Forward between deep links). Manual filter clicks
-     never touch the URL, so this can't fight the user's own selection. */
+     (e.g. browser Back/Forward between deep links): valid category wins,
+     absent/invalid resets to All — always matching the URL. Manual filter
+     clicks never touch the URL, so this can't fight the user's selection. */
   useEffect(() => {
-    if (routeCategory) setFilter(routeCategory)
+    setFilter(routeCategory ?? 'all')
   }, [routeCategory])
   /* Deep-link arrival: once the filtered list has rendered the target card,
      scroll it under the sticky header/rail and pulse it once. Guarded to a
@@ -638,20 +639,33 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
     deepLinkHandledRef.current = key
     let cancelled = false
     let tries = 0
+    let userScrolled = false
     let spotTimer: ReturnType<typeof setTimeout> | undefined
     let clearTimer: ReturnType<typeof setTimeout> | undefined
+    let settleTimer: ReturnType<typeof setTimeout> | undefined
+    const markUserScroll = () => {
+      userScrolled = true
+    }
+    window.addEventListener('wheel', markUserScroll, { passive: true })
+    window.addEventListener('touchmove', markUserScroll, { passive: true })
+    window.addEventListener('keydown', markUserScroll)
     const seek = () => {
       if (cancelled) return
       const el = document.getElementById(routeHash)
-      if (el && el.classList.contains('forge-card')) {
+      /* exact card only — it must be mounted by the ACTIVE filter (an old
+         list from a previous category must never satisfy the seek) */
+      if (el && el.classList.contains('forge-card') && (!routeCategory || el.dataset.category === routeCategory)) {
         const headerH = document.querySelector('[data-site-header]')?.getBoundingClientRect().height ?? 88
         let offset = headerH + 14
         if (window.matchMedia('(max-width: 767px)').matches) {
           const rail = sequenceRef.current?.querySelector<HTMLElement>('.forge-rail')
           offset = Math.max(offset, 76 + (rail?.offsetHeight ?? 118) + 10)
         }
-        const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset)
-        window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+        const scrollToCard = (target: HTMLElement, behavior: ScrollBehavior) => {
+          const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset)
+          window.scrollTo({ top, behavior })
+        }
+        scrollToCard(el, reduced ? ('instant' as ScrollBehavior) : 'smooth')
         const light = () => {
           if (!cancelled) setSpotlight(routeHash)
         }
@@ -663,6 +677,17 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
           },
           reduced ? 1800 : 2120,
         )
+        /* Settle check: if the smooth scroll was interrupted (chunk load,
+           layout shift) and the visitor hasn't taken over, snap the exact
+           card into place. Never fights a user scroll. */
+        if (!reduced) {
+          settleTimer = setTimeout(() => {
+            if (cancelled || userScrolled) return
+            const now = document.getElementById(routeHash)
+            if (!now) return
+            if (Math.abs(now.getBoundingClientRect().top - offset) > 140) scrollToCard(now, 'instant' as ScrollBehavior)
+          }, 1000)
+        }
         return
       }
       if (tries++ < 120) requestAnimationFrame(seek)
@@ -670,8 +695,12 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
     requestAnimationFrame(seek)
     return () => {
       cancelled = true
+      window.removeEventListener('wheel', markUserScroll)
+      window.removeEventListener('touchmove', markUserScroll)
+      window.removeEventListener('keydown', markUserScroll)
       if (spotTimer) clearTimeout(spotTimer)
       if (clearTimer) clearTimeout(clearTimer)
+      if (settleTimer) clearTimeout(settleTimer)
     }
   }, [routeCategoryRaw, routeHash, reduced])
   const visibleServices = useMemo(
