@@ -113,41 +113,41 @@ export interface ForgePalette {
 }
 
 export const FORGE_PALETTES: Record<ForgeThemeKey, ForgePalette> = {
-  // signature emerald + dark forest-charcoal (existing look)
+  // signature emerald #10B981 + dark forest #13221F
   all: {
     deep: '#059669',
     accent: '#10b981',
-    dark: '#0f172a',
+    dark: '#13221f',
     sub: '#64748b',
     glowRgb: '16,185,129',
-    cloud: ['#059669', '#059669', '#059669', '#10b981', '#10b981', '#0f172a'],
+    cloud: ['#059669', '#059669', '#059669', '#10b981', '#10b981', '#13221f'],
   },
-  // deep emerald-teal + slate-green
+  // deep teal #0F766E
   business: {
     deep: '#0f766e',
-    accent: '#0d9488',
-    dark: '#33544d',
-    sub: '#647c75',
-    glowRgb: '13,148,136',
-    cloud: ['#0f766e', '#0f766e', '#0f766e', '#0d9488', '#0d9488', '#33544d'],
+    accent: '#12a594',
+    dark: '#13221f',
+    sub: '#5f7a74',
+    glowRgb: '15,118,110',
+    cloud: ['#0f766e', '#0f766e', '#0f766e', '#12a594', '#12a594', '#13221f'],
   },
-  // soft mint + cyan-teal
+  // muted violet #6D4CB3
   personal: {
-    deep: '#0891b2',
-    accent: '#34d399',
-    dark: '#155e75',
-    sub: '#6d9aa5',
-    glowRgb: '45,212,191',
-    cloud: ['#0891b2', '#0891b2', '#0891b2', '#34d399', '#34d399', '#155e75'],
+    deep: '#6d4cb3',
+    accent: '#8b6fd6',
+    dark: '#241539',
+    sub: '#8a7aa8',
+    glowRgb: '109,76,179',
+    cloud: ['#6d4cb3', '#6d4cb3', '#6d4cb3', '#8b6fd6', '#8b6fd6', '#241539'],
   },
-  // bright cyber-emerald + lime on dark tech
+  // cobalt blue #2459B3
   automation: {
-    deep: '#00a86b',
-    accent: '#84cc16',
-    dark: '#052e1b',
-    sub: '#4d7c6f',
-    glowRgb: '132,204,22',
-    cloud: ['#00a86b', '#00a86b', '#00a86b', '#84cc16', '#84cc16', '#052e1b'],
+    deep: '#2459b3',
+    accent: '#3d7bd6',
+    dark: '#13294b',
+    sub: '#647fa8',
+    glowRgb: '36,89,179',
+    cloud: ['#2459b3', '#2459b3', '#2459b3', '#3d7bd6', '#3d7bd6', '#13294b'],
   },
 }
 

@@ -50,8 +50,14 @@ interface ServiceDef {
   category: ServiceCategory
   icon: ComponentType<{ size?: number | string; strokeWidth?: number | string }>
   title: DictKey
+  /** small accent tag under the title (POS only) */
+  accentTag?: DictKey
   body: DictKey
   points: DictKey[]
+  /** one-paragraph detail shown in the details dialog */
+  detail: DictKey
+  priceLabel: DictKey
+  priceValue: DictKey
 }
 
 const CATEGORY_KEYS: Record<ServiceCategory, DictKey> = {
@@ -74,9 +80,13 @@ const SERVICES: ServiceDef[] = [
     id: 'pos',
     category: 'business',
     icon: Store,
-    title: 'software.svcPosTitle',
+    title: 'software.svc1Primary',
+    accentTag: 'software.svcPosTag',
     body: 'software.svcPosBody',
-    points: ['software.stage1Point1', 'software.stage1Point2', 'software.stage1Point3'],
+    points: ['software.svcPosPoint1', 'software.svcPosPoint2', 'software.svcPosPoint3'],
+    detail: 'software.svcPosDetail',
+    priceLabel: 'software.priceLabel',
+    priceValue: 'software.priceCustomQuote',
   },
   {
     id: 'websites',
@@ -84,7 +94,10 @@ const SERVICES: ServiceDef[] = [
     icon: Globe2,
     title: 'software.svcWebTitle',
     body: 'software.stage2Body',
-    points: ['software.stage2Point1', 'software.stage2Point2', 'software.stage2Point3'],
+    points: ['software.svcWebPoint1', 'software.svcWebPoint2', 'software.svcWebPoint3'],
+    detail: 'software.svcWebDetail',
+    priceLabel: 'software.priceLabel',
+    priceValue: 'software.priceCustomQuote',
   },
   {
     id: 'mobile-apps',
@@ -93,6 +106,9 @@ const SERVICES: ServiceDef[] = [
     title: 'software.svcMobileTitle',
     body: 'software.stage3Body',
     points: ['software.stage3Point1', 'software.stage3Point2', 'software.stage3Point3'],
+    detail: 'software.svcMobileDetail',
+    priceLabel: 'software.priceLabel',
+    priceValue: 'software.priceCustomQuote',
   },
   {
     id: 'maintenance',
@@ -101,6 +117,9 @@ const SERVICES: ServiceDef[] = [
     title: 'software.svc4Primary',
     body: 'software.stage4Body',
     points: ['software.stage4Point1', 'software.stage4Point2', 'software.stage4Point3'],
+    detail: 'software.svcMaintDetail',
+    priceLabel: 'software.priceLabel',
+    priceValue: 'software.priceCustomQuote',
   },
   {
     id: 'wedding-invitations',
@@ -109,6 +128,9 @@ const SERVICES: ServiceDef[] = [
     title: 'software.svcWeddingTitle',
     body: 'software.svcWeddingBody',
     points: ['software.svcWeddingPoint1', 'software.svcWeddingPoint2', 'software.svcWeddingPoint3'],
+    detail: 'software.svcWeddingDetail',
+    priceLabel: 'software.priceStartingFrom',
+    priceValue: 'software.svcWeddingPrice',
   },
   {
     id: 'digital-cv',
@@ -117,6 +139,9 @@ const SERVICES: ServiceDef[] = [
     title: 'software.svcCvTitle',
     body: 'software.svcCvBody',
     points: ['software.svcCvPoint1', 'software.svcCvPoint2', 'software.svcCvPoint3'],
+    detail: 'software.svcCvDetail',
+    priceLabel: 'software.priceStartingFrom',
+    priceValue: 'software.svcCvPrice',
   },
   {
     id: 'solo-booking',
@@ -125,6 +150,9 @@ const SERVICES: ServiceDef[] = [
     title: 'software.svcSoloTitle',
     body: 'software.svcSoloBody',
     points: ['software.svcSoloPoint1', 'software.svcSoloPoint2', 'software.svcSoloPoint3'],
+    detail: 'software.svcSoloDetail',
+    priceLabel: 'software.priceStartingFrom',
+    priceValue: 'software.svcSoloPrice',
   },
   {
     id: 'whatsapp-chatbots',
@@ -133,6 +161,9 @@ const SERVICES: ServiceDef[] = [
     title: 'software.svcBotTitle',
     body: 'software.svcBotBody',
     points: ['software.svcBotPoint1', 'software.svcBotPoint2', 'software.svcBotPoint3'],
+    detail: 'software.svcBotDetail',
+    priceLabel: 'software.priceLabel',
+    priceValue: 'software.priceCustomQuote',
   },
   {
     id: 'ai-workflows',
@@ -141,6 +172,9 @@ const SERVICES: ServiceDef[] = [
     title: 'software.svcAiTitle',
     body: 'software.svcAiBody',
     points: ['software.svcAiPoint1', 'software.svcAiPoint2', 'software.svcAiPoint3'],
+    detail: 'software.svcAiDetail',
+    priceLabel: 'software.priceLabel',
+    priceValue: 'software.priceCustomQuote',
   },
 ]
 
@@ -165,11 +199,13 @@ function StageCard({
   progress,
   animated,
   reveal,
+  onDetails,
 }: {
   service: ServiceDef
   progress: MotionValue<number>
   animated: boolean
   reveal: [number, number]
+  onDetails: (service: ServiceDef) => void
 }) {
   const { t } = useApp()
   const Icon = service.icon
@@ -201,18 +237,18 @@ function StageCard({
       style={animated ? { opacity: cardOpacity, y: cardY } : undefined}
       className={`forge-card${active ? ' is-active' : ''}`}
     >
-      <span className="forge-card-badge" aria-hidden="true">
-        <span className="forge-card-badge-dot" />
-        {t('software.cardActive')}
-      </span>
-
-      <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
+      <div className="forge-badge-row">
+        <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
+      </div>
 
       <div className="flex items-center gap-3">
         <span className="forge-icon" aria-hidden="true">
           <Icon size={20} strokeWidth={1.9} />
         </span>
-        <h2 className="forge-card-title">{title}</h2>
+        <div className="min-w-0">
+          <h2 className="forge-card-title">{title}</h2>
+          {service.accentTag && <span className="forge-card-tag">{t(service.accentTag)}</span>}
+        </div>
       </div>
 
       <p className="forge-card-body">{t(service.body)}</p>
@@ -228,15 +264,30 @@ function StageCard({
         ))}
       </ul>
 
-      <a
-        className="forge-card-cta"
-        href={waLink(t('software.cardMessageAsk', { svc: title }))}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <WhatsAppIcon size={15} />
-        <span>{t('software.cardCtaInquire')}</span>
-      </a>
+      <div className="forge-price-row">
+        <span className="forge-price-label">{t(service.priceLabel)}</span>
+        <span className="forge-price-value">{t(service.priceValue)}</span>
+      </div>
+
+      <div className="forge-actions">
+        <button
+          type="button"
+          className="forge-btn forge-btn-details"
+          onClick={() => onDetails(service)}
+          aria-haspopup="dialog"
+        >
+          {t('software.cardDetailsCta')}
+        </button>
+        <a
+          className="forge-btn forge-btn-whatsapp"
+          href={waLink(t('software.cardMessageAsk', { svc: title }))}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <WhatsAppIcon size={15} />
+          <span>{t('software.cardWaLabel')}</span>
+        </a>
+      </div>
     </motion.article>
   )
 }
@@ -306,32 +357,30 @@ function Hero({
    Floating pill — live assembly % under the bishop
    ================================================================== */
 
-function AssemblyPill({
-  progress,
-  reduced,
-  labels,
-}: {
-  progress: MotionValue<number>
-  reduced: boolean
-  /** visible service titles, in order — the pill follows whatever list is shown */
-  labels: DictKey[]
-}) {
+function AssemblyPill({ progress, reduced }: { progress: MotionValue<number>; reduced: boolean }) {
   const { t } = useApp()
-  const pctText = useTransform(progress, (v) =>
-    reduced ? '100%' : `${Math.round(v * 100)}%`,
-  )
-  const barWidth = useTransform(progress, (v) => `${Math.round(v * 100)}%`)
-  const stageKey = useTransform(progress, (v) => {
-    const last = Math.max(0, labels.length - 1)
-    return reduced ? labels[last] : labels[Math.min(last, Math.max(0, Math.floor(v * labels.length)))]
+  /* percentage only — the strip shows no service name and no price;
+     the value is kept in state (rounded) for the accessible progressbar */
+  const [pct, setPct] = useState(reduced ? 100 : 0)
+  useMotionValueEvent(progress, 'change', (v) => {
+    const next = reduced ? 100 : Math.round(v * 100)
+    setPct((prev) => (prev === next ? prev : next))
   })
-  const stageLabel = useTransform(stageKey, (key) => t(key as DictKey))
+  useEffect(() => {
+    if (reduced) setPct(100)
+  }, [reduced])
+  const barWidth = useTransform(progress, (v) => `${Math.round(v * 100)}%`)
   return (
-    <div className="forge-pill" aria-live="polite">
+    <div
+      className="forge-pill"
+      role="progressbar"
+      aria-label={t('software.assemblyProgressLabel')}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+    >
       <span className="forge-pill-dot" aria-hidden="true" />
-      <motion.span className="forge-pill-stage">{stageLabel}</motion.span>
-      <span className="forge-pill-sep" aria-hidden="true">•</span>
-      <motion.span className="forge-pill-pct">{pctText}</motion.span>
+      <span className="forge-pill-pct">{pct}%</span>
       <span className="forge-pill-bar" aria-hidden="true">
         <motion.span className="forge-pill-bar-fill" style={{ width: barWidth }} />
       </span>
@@ -361,20 +410,25 @@ function useMobile(): boolean {
 function MobileStageCard({
   service,
   t,
+  onDetails,
 }: {
   service: ServiceDef
   t: (key: DictKey, vars?: Record<string, string | number>) => string
+  onDetails: (service: ServiceDef) => void
 }) {
   const Icon = service.icon
   const title = t(service.title)
   const href = waLink(t('software.cardMessageAsk', { svc: title }))
   return (
     <article data-forge-card data-category={service.category} className="forge-card forge-mobile-card">
-      <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
+      <div className="forge-badge-row">
+        <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
+      </div>
       <span className="forge-mobile-card-icon" aria-hidden="true">
         <Icon size={20} strokeWidth={1.9} />
       </span>
       <span className="forge-card-title">{title}</span>
+      {service.accentTag && <span className="forge-card-tag">{t(service.accentTag)}</span>}
       <span className="forge-card-body">{t(service.body)}</span>
       <ul className="forge-points">
         {service.points.map((key) => (
@@ -386,17 +440,123 @@ function MobileStageCard({
           </li>
         ))}
       </ul>
-      <a
-        className="forge-mobile-card-cta"
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${t('software.cardCtaInquire')} — ${title}`}
-      >
-        <WhatsAppIcon size={15} />
-        <span>{t('software.cardCtaInquire')}</span>
-      </a>
+      <div className="forge-price-row">
+        <span className="forge-price-label">{t(service.priceLabel)}</span>
+        <span className="forge-price-value">{t(service.priceValue)}</span>
+      </div>
+      <div className="forge-actions">
+        <button
+          type="button"
+          className="forge-btn forge-btn-details"
+          onClick={() => onDetails(service)}
+          aria-haspopup="dialog"
+        >
+          {t('software.cardDetailsCta')}
+        </button>
+        <a
+          className="forge-btn forge-btn-whatsapp"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${t('software.cardWaLabel')} — ${title}`}
+        >
+          <WhatsAppIcon size={15} />
+          <span>{t('software.cardWaLabel')}</span>
+        </a>
+      </div>
     </article>
+  )
+}
+
+/* ==================================================================
+   Service details dialog — native <dialog> (Esc/backdrop close, focus
+   management by the platform). Opened from each card's View Details.
+   ================================================================== */
+
+function ServiceDetailsDialog({
+  service,
+  onClose,
+}: {
+  service: ServiceDef | null
+  onClose: () => void
+}) {
+  const { t, projects } = useApp()
+  const dialogRef = useRef<HTMLDialogElement | null>(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (service && !dialog.open) dialog.showModal()
+    if (!service && dialog.open) dialog.close()
+  }, [service])
+
+  const close = () => dialogRef.current?.close()
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="forge-details-dialog"
+      aria-labelledby="forge-details-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close()
+      }}
+    >
+      {service && (
+        <>
+          <button
+            type="button"
+            className="forge-details-close"
+            onClick={close}
+            aria-label={t('common.close')}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+          <span className="forge-card-cat" data-category={service.category}>{t(CATEGORY_KEYS[service.category])}</span>
+          <h2 id="forge-details-title" className="forge-details-title">{t(service.title)}</h2>
+          <p className="forge-details-body">{t(service.detail)}</p>
+
+          <h3 className="forge-details-h">{t('software.detailsIncluded')}</h3>
+          <ul className="forge-details-list">
+            {service.points.map((key) => (
+              <li key={key}>
+                <span className="forge-point-mark" aria-hidden="true">
+                  <Check size={10} strokeWidth={3.4} />
+                </span>
+                {t(key)}
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="forge-details-h">{t('software.detailsStartTitle')}</h3>
+          <ol className="forge-details-steps">
+            <li>{t('software.detailsStep1')}</li>
+            <li>{t('software.detailsStep2')}</li>
+            <li>{t('software.detailsStep3')}</li>
+          </ol>
+
+          <div className="forge-details-actions">
+            <a
+              className="btn btn-whatsapp"
+              href={waLink(t('software.cardMessageAsk', { svc: t(service.title) }))}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppIcon size={16} />
+              <span>{t('software.cardWaLabel')}</span>
+            </a>
+            {projects.length > 0 && (
+              <a href="#work" className="btn btn-ghost" onClick={close}>
+                {t('software.detailsSeeWork')}
+              </a>
+            )}
+            <button type="button" className="btn btn-ghost" onClick={close}>
+              {t('common.close')}
+            </button>
+          </div>
+        </>
+      )}
+    </dialog>
   )
 }
 
@@ -466,6 +626,8 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
     [filter],
   )
   const palette = FORGE_PALETTES[filter]
+  /* details dialog target — opening it never touches the Bishop or master progress */
+  const [detailsFor, setDetailsFor] = useState<ServiceDef | null>(null)
   /* after a filter change the sequence height/card positions changed —
      nudge a remeasure so the scroll-progress milestones (useScroll target
      measurements + the mobile reading-area stages) reflect the new list */
@@ -718,13 +880,15 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
           <ol className="forge-mobile-card-list">
             {visibleServices.map((service) => (
               <li key={service.id}>
-                <MobileStageCard service={service} t={t} />
+                <MobileStageCard service={service} t={t} onDetails={setDetailsFor} />
               </li>
             ))}
           </ol>
         </div>
 
         <ContactCtaSection showComplete={complete} />
+
+        <ServiceDetailsDialog service={detailsFor} onClose={() => setDetailsFor(null)} />
       </div>
     )
   }
@@ -758,6 +922,7 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
               progress={master}
               animated={!reduced}
               reveal={revealWindow(i, visibleServices.length)}
+              onDetails={setDetailsFor}
             />
           ))}
           <ContactCtaSection />
@@ -777,10 +942,12 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
               <span className="forge-tick forge-tick-br" aria-hidden="true">+</span>
               <BishopAssembly progress={master} ariaLabel={t('software.figureLabel')} canvasRef={canvasRef} palette={palette} />
             </div>
-            <AssemblyPill progress={master} reduced={reduced} labels={visibleServices.map((s) => s.title)} />
+            <AssemblyPill progress={master} reduced={reduced} />
           </div>
         </div>
       </div>
+
+      <ServiceDetailsDialog service={detailsFor} onClose={() => setDetailsFor(null)} />
     </div>
   )
 }

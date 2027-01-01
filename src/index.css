@@ -596,7 +596,7 @@ html[lang="si"] .forge-hero-description {
   /* --- route-scoped theme tokens (filter-driven; colors/stroke/fill only) --- */
   --forge-accent: #10b981;
   --forge-accent-deep: #059669;
-  --forge-accent-soft: #d1fae5;
+  --forge-accent-soft: #e6f7f1;
   --forge-accent-line: rgba(16, 185, 129, 0.35);
   --forge-accent-line-strong: rgba(16, 185, 129, 0.6);
   --forge-glow-rgb: 16, 185, 129;
@@ -607,41 +607,41 @@ html[lang="si"] .forge-hero-description {
   --forge-active-fg: #ffffff;
 }
 .forge-sequence[data-forge-theme="business"] {
-  --forge-accent: #0d9488;
-  --forge-accent-deep: #0f766e;
-  --forge-accent-soft: #ccfbf1;
-  --forge-accent-line: rgba(13, 148, 136, 0.35);
-  --forge-accent-line-strong: rgba(13, 148, 136, 0.6);
-  --forge-glow-rgb: 13, 148, 136;
-  --forge-dark: #33544d;
-  --forge-sub: #647c75;
+  --forge-accent: #0f766e;
+  --forge-accent-deep: #0b5f58;
+  --forge-accent-soft: #e6f4f1;
+  --forge-accent-line: rgba(15, 118, 110, 0.35);
+  --forge-accent-line-strong: rgba(15, 118, 110, 0.6);
+  --forge-glow-rgb: 15, 118, 110;
+  --forge-dark: #13221f;
+  --forge-sub: #5f7a74;
   --forge-active-bg: #0f766e;
   --forge-active-fg: #ffffff;
 }
 .forge-sequence[data-forge-theme="personal"] {
-  --forge-accent: #34d399;
-  --forge-accent-deep: #0891b2;
-  --forge-accent-soft: #d1fae5;
-  --forge-accent-line: rgba(8, 145, 178, 0.35);
-  --forge-accent-line-strong: rgba(8, 145, 178, 0.6);
-  --forge-glow-rgb: 45, 212, 191;
-  --forge-dark: #155e75;
-  --forge-sub: #6d9aa5;
-  --forge-active-bg: #0891b2;
+  --forge-accent: #6d4cb3;
+  --forge-accent-deep: #58389a;
+  --forge-accent-soft: #f2ecfa;
+  --forge-accent-line: rgba(109, 76, 179, 0.35);
+  --forge-accent-line-strong: rgba(109, 76, 179, 0.6);
+  --forge-glow-rgb: 109, 76, 179;
+  --forge-dark: #13221f;
+  --forge-sub: #8a7aa8;
+  --forge-active-bg: #6d4cb3;
   --forge-active-fg: #ffffff;
 }
 .forge-sequence[data-forge-theme="automation"] {
-  --forge-accent: #84cc16;
-  --forge-accent-deep: #00a86b;
-  --forge-accent-soft: #ecfccb;
-  --forge-accent-line: rgba(132, 204, 22, 0.45);
-  --forge-accent-line-strong: rgba(0, 168, 107, 0.6);
-  --forge-glow-rgb: 132, 204, 22;
-  --forge-dark: #052e1b;
-  --forge-sub: #4d7c6f;
-  --forge-star: #bef264;
-  --forge-active-bg: #84cc16;
-  --forge-active-fg: #052e1b;
+  --forge-accent: #2459b3;
+  --forge-accent-deep: #1d4690;
+  --forge-accent-soft: #eaf1ff;
+  --forge-accent-line: rgba(36, 89, 179, 0.38);
+  --forge-accent-line-strong: rgba(36, 89, 179, 0.6);
+  --forge-glow-rgb: 36, 89, 179;
+  --forge-dark: #13221f;
+  --forge-sub: #647fa8;
+  --forge-star: #ffffff;
+  --forge-active-bg: #2459b3;
+  --forge-active-fg: #ffffff;
 }
 
 /* --- category filters — centered pill row below the hero --- */
@@ -773,46 +773,48 @@ html[lang="si"] .forge-hero-description {
   text-overflow: ellipsis;
   transition: color 0.45s ease, background-color 0.45s ease, border-color 0.45s ease;
 }
-/* automation cards always carry dark-tech badges, whatever the active filter */
-.forge-card[data-category="automation"] .forge-card-cat {
-  background-color: #052e1b;
-  border-color: rgba(132, 204, 22, 0.55);
-  color: #bef264;
+/* category pills always carry their own category color — in All the Bishop
+   and primary actions stay signature emerald while pills stay distinct */
+.forge-card[data-category="business"] .forge-card-cat {
+  background-color: #e6f4f1;
+  border-color: rgba(15, 118, 110, 0.4);
+  color: #0b5f58;
 }
-/* subtle active indicator badge — top right, softly pulsing dot */
-.forge-card-badge {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
+.forge-card[data-category="personal"] .forge-card-cat {
+  background-color: #f2ecfa;
+  border-color: rgba(109, 76, 179, 0.35);
+  color: #58389a;
+}
+.forge-card[data-category="automation"] .forge-card-cat {
+  background-color: #eaf1ff;
+  border-color: rgba(36, 89, 179, 0.38);
+  color: #1d4690;
+}
+
+/* badge row — category pill left (approved-claim label would sit right) */
+.forge-badge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.85rem;
+}
+.forge-badge-row .forge-card-cat { margin: 0; max-width: 100%; }
+.forge-card-claim {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
   padding: 0.3rem 0.68rem;
   border-radius: 999px;
   border: 1px solid var(--forge-accent-line);
-  background: rgba(var(--forge-glow-rgb), 0.12);
+  background: var(--forge-accent-soft);
   color: var(--forge-accent-deep);
-  font-size: 0.56rem;
-  letter-spacing: 0.16em;
+  font-size: 0.58rem;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
   font-weight: 800;
-  opacity: 0;
-  transform: translateY(4px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-  pointer-events: none;
   white-space: nowrap;
-  z-index: 2;
+  transition: color 0.45s ease, background-color 0.45s ease, border-color 0.45s ease;
 }
-.forge-card.is-active .forge-card-badge { opacity: 1; transform: none; }
-.forge-card-badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--forge-accent);
-  box-shadow: 0 0 7px rgba(var(--forge-glow-rgb), 0.95);
-  animation: forge-pill-pulse 1.6s ease-in-out infinite;
-}
-
 .forge-icon {
   display: grid;
   place-items: center;
@@ -824,10 +826,6 @@ html[lang="si"] .forge-hero-description {
   box-shadow: 0 12px 24px -14px rgba(19, 34, 31, 0.85);
   flex-shrink: 0;
   transition: color 0.45s ease, background-color 0.45s ease;
-}
-.forge-card[data-category="automation"] .forge-icon {
-  background-color: #052e1b;
-  color: #a3e635;
 }
 .forge-card-title {
   margin: 0;
@@ -871,49 +869,199 @@ html[lang="si"] .forge-hero-description {
   flex-shrink: 0;
   transition: color 0.45s ease, background-color 0.45s ease;
 }
-.forge-card[data-category="automation"] .forge-point-mark {
-  background-color: #052e1b;
-  color: #bef264;
+
+/* --- POS accent tag beneath the title --- */
+.forge-card-tag {
+  display: inline-flex;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--forge-accent-soft);
+  border: 1px solid var(--forge-accent-line);
+  color: var(--forge-accent-deep);
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  transition: color 0.45s ease, background-color 0.45s ease, border-color 0.45s ease;
 }
 
-/* --- per-card WhatsApp inquiry link --- */
-.forge-card-cta {
+/* --- dedicated price row: muted label left, bold value right --- */
+.forge-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--color-line);
+}
+.forge-price-label {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-slate-body);
+}
+.forge-price-value {
+  font-size: 0.95rem;
+  font-weight: 780;
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* --- card actions: primary details + subtle WhatsApp outline --- */
+.forge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.forge-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.45rem;
-  align-self: flex-start;
-  margin-top: 1rem;
-  padding: 0.55rem 0.95rem;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
   border-radius: 999px;
-  border: 1.5px solid var(--forge-accent-line-strong);
-  background-color: var(--forge-accent-soft);
-  color: var(--forge-accent-deep);
-  font-size: 0.83rem;
+  border: 1.5px solid transparent;
+  font: inherit;
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   text-decoration: none;
   cursor: pointer;
   transition: color 0.45s ease, background-color 0.45s ease, border-color 0.45s ease;
 }
-.forge-card-cta:hover {
+.forge-btn-details {
+  flex: 1 1 150px;
+  background-color: var(--forge-active-bg);
+  border-color: var(--forge-active-bg);
+  color: var(--forge-active-fg);
+}
+.forge-btn-details:hover {
   background-color: var(--forge-accent-deep);
   border-color: var(--forge-accent-deep);
   color: #ffffff;
 }
-.forge-card-cta:focus-visible {
+.forge-btn-whatsapp {
+  flex: 1 1 130px;
+  background-color: transparent;
+  border-color: var(--forge-accent-line-strong);
+  color: var(--forge-dark);
+}
+.forge-btn-whatsapp:hover {
+  background-color: var(--forge-accent-soft);
+  color: var(--forge-dark);
+}
+.forge-btn:focus-visible {
   outline: 3px solid var(--forge-accent);
   outline-offset: 2px;
 }
-.forge-card[data-category="automation"] .forge-card-cta {
-  background-color: #052e1b;
-  border-color: rgba(132, 204, 22, 0.55);
-  color: #bef264;
+
+/* --- scoped primary buttons follow the active palette --- */
+.forge-sequence .btn-primary {
+  background-color: var(--forge-active-bg);
+  color: var(--forge-active-fg);
 }
-.forge-card[data-category="automation"] .forge-card-cta:hover {
-  background-color: #00a86b;
-  border-color: #00a86b;
-  color: #ffffff;
+.forge-sequence .btn-primary:hover {
+  background-color: var(--forge-accent-deep);
 }
+
+/* --- service details dialog (native <dialog>) --- */
+.forge-details-dialog {
+  width: min(92vw, 34rem);
+  max-height: min(88svh, 44rem);
+  overflow-y: auto;
+  margin: auto;
+  padding: 1.6rem 1.5rem 1.4rem;
+  border: 1.5px solid var(--forge-accent-line-strong);
+  border-radius: 24px;
+  background: #ffffff;
+  color: var(--color-ink);
+  box-shadow: 0 34px 80px -32px rgba(19, 34, 31, 0.55);
+}
+.forge-details-dialog::backdrop {
+  background: rgba(19, 34, 31, 0.55);
+  backdrop-filter: blur(2px);
+}
+.forge-details-dialog[open] { animation: forge-dialog-in 0.28s var(--ease-out-quint); }
+@keyframes forge-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forge-details-dialog[open] { animation: none; }
+}
+.forge-details-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.4rem -0.4rem 0 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line);
+  background: #ffffff;
+  color: var(--color-ink);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.forge-details-close:focus-visible {
+  outline: 3px solid var(--forge-accent);
+  outline-offset: 2px;
+}
+.forge-details-title {
+  margin: 0 2.5rem 0 0;
+  font-size: 1.45rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 680;
+}
+html[lang="si"] .forge-details-title { line-height: 1.35; letter-spacing: 0; }
+.forge-details-body { margin: 0.7rem 2.5rem 0 0; font-size: 0.94rem; line-height: 1.65; color: var(--color-slate-body); }
+.forge-details-h {
+  margin: 1.15rem 0 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--forge-accent-deep);
+  transition: color 0.45s ease;
+}
+.forge-details-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  color: var(--color-slate-body);
+}
+.forge-details-list li { display: flex; align-items: center; gap: 0.5rem; }
+.forge-details-steps {
+  margin: 0;
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-slate-body);
+}
+.forge-details-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.35rem;
+}
+.forge-details-actions .forge-btn { flex: 1 1 150px; }
+
 .forge-warranty {
   display: flex;
   gap: 0.55rem;
@@ -1085,6 +1233,9 @@ html[lang="si"] .forge-hero-description {
   overflow: hidden;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 8.5rem;
+  margin-inline: auto;
   gap: 0.4rem;
   padding: 0.34rem 0.75rem 0.44rem;
   border-radius: 999px;
@@ -1109,7 +1260,6 @@ html[lang="si"] .forge-hero-description {
     letter-spacing: 0.08em;
   }
 }
-.forge-pill-stage { font-weight: 800; color: var(--color-ink); }
 .forge-pill-bar {
   position: absolute;
   left: 0;
@@ -1138,7 +1288,6 @@ html[lang="si"] .forge-hero-description {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.55; transform: scale(0.78); }
 }
-.forge-pill-sep { color: var(--color-muted); }
 .forge-pill-pct { color: var(--forge-accent-deep); font-weight: 780; transition: color 0.45s ease; }
 
 
@@ -1327,10 +1476,6 @@ html[lang="si"] .forge-hero-description {
     margin-bottom: 0.05rem;
     transition: color 0.45s ease, background-color 0.45s ease;
   }
-  .forge-mobile-card[data-category="automation"] .forge-mobile-card-icon {
-    background-color: #052e1b;
-    color: #a3e635;
-  }
   .forge-mobile-card .forge-card-title {
     font-size: 1.12rem;
     line-height: 1.28;
@@ -1348,33 +1493,6 @@ html[lang="si"] .forge-hero-description {
   .forge-mobile-card .forge-warranty {
     margin-top: 0.1rem;
     font-size: 0.84rem;
-  }
-  .forge-mobile-card-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    margin-top: 0.35rem;
-    align-self: stretch;
-    padding-top: 0.65rem;
-    border-top: 1px dashed rgba(15, 23, 42, 0.14);
-    font-size: 0.88rem;
-    font-weight: 650;
-    letter-spacing: 0.01em;
-    color: var(--forge-accent-deep);
-    text-decoration: none;
-    transition: color 0.45s ease, background-color 0.45s ease, border-color 0.45s ease;
-  }
-  .forge-mobile-card:hover .forge-mobile-card-cta,
-  .forge-mobile-card:focus-visible .forge-mobile-card-cta {
-    color: var(--forge-dark);
-  }
-  .forge-mobile-card-cta:focus-visible {
-    outline: 3px solid var(--forge-accent);
-    outline-offset: 2px;
-    border-radius: 6px;
-  }
-  .forge-mobile-card[data-category="automation"] .forge-mobile-card-cta {
-    color: #00a86b;
   }
   .forge-complete { padding: 0.72rem 0.95rem; }
 }
