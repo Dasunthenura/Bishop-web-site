@@ -1847,5 +1847,42 @@ html[lang="si"] .our-work-dialog-title { line-height: 1.4; letter-spacing: 0; }
 @media (max-width: 767px) {
   .forge-card { scroll-margin-top: 208px; }
 }
-/* home work cards: single full-width explore CTA */
-.our-work-btn-explore { flex: 1 1 100%; width: 100%; }
+
+/* --- work preview dialog header (image/placeholder + badges) --- */
+.our-work-card { scroll-margin-top: 96px; }
+.our-work-dialog-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 118px;
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 0 2.75rem 0.95rem 0;
+}
+.our-work-dialog-preview img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.our-work-dialog-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.15rem;
+}
+.our-work-dialog-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(19, 34, 31, 0.85);
+  color: #ffffff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

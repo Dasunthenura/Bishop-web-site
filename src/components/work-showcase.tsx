@@ -60,9 +60,26 @@ function WorkDetailsDialog({
           <button type="button" className="our-work-dialog-close" onClick={close} aria-label={t('common.close')}>
             <span aria-hidden="true">×</span>
           </button>
-          <span className="our-work-cat" data-category={item.category}>
-            {t(CATEGORY_LABEL_KEYS[item.category])}
-          </span>
+          <div
+            className="our-work-dialog-preview"
+            style={{ backgroundImage: `linear-gradient(135deg, ${item.gradient[0]}, ${item.gradient[1]})` }}
+            role="img"
+            aria-label={t(item.imageAlt)}
+          >
+            {item.image ? (
+              <img src={item.image} alt="" loading="lazy" decoding="async" />
+            ) : (
+              <span className="our-work-preview-icon" aria-hidden="true">
+                <Icon size={40} strokeWidth={1.4} />
+              </span>
+            )}
+          </div>
+          <div className="our-work-dialog-badges">
+            <span className="our-work-cat" data-category={item.category}>
+              {t(CATEGORY_LABEL_KEYS[item.category])}
+            </span>
+            <span className="our-work-dialog-status">{t(STATUS_LABEL_KEYS[item.status])}</span>
+          </div>
           <h2 id="our-work-dialog-title" className="our-work-dialog-title">{t(item.title)}</h2>
           <p className="our-work-dialog-body">{t(item.detail)}</p>
 
@@ -95,9 +112,9 @@ function WorkDetailsDialog({
               <WhatsAppIcon size={16} />
               <span>{t('software.cardWaLabel')}</span>
             </a>
-            {(item.demoUrl || item.url) && (
-              <a className="btn btn-ghost" href={item.demoUrl ?? item.url} target="_blank" rel="noopener noreferrer">
-                {t('works.viewDetails')}
+            {(item.workUrl || item.demoUrl || item.url) && (
+              <a className="btn btn-ghost" href={item.workUrl ?? item.demoUrl ?? item.url} target="_blank" rel="noopener noreferrer">
+                {t('works.viewWork')}
                 <ArrowUpRight size={15} aria-hidden="true" />
               </a>
             )}
@@ -122,14 +139,15 @@ function WorkCard({
 }: {
   item: WorkItem
   onDetails: (item: WorkItem) => void
-  /** 'home' swaps the details/WhatsApp actions for one solid explore CTA */
+  /** 'home' swaps the details/WhatsApp actions for View Work + Explore */
   variant?: 'default' | 'home'
 }) {
   const { t, navigate } = useApp()
   const Icon = item.icon
   const title = t(item.title)
+  const exploreHref = item.explore ?? (item.kind === 'repair' ? '/repair#our-work' : undefined)
   return (
-    <article className="our-work-card" data-category={item.category} data-kind={item.kind}>
+    <article id={`work-${item.id}`} className="our-work-card" data-category={item.category} data-kind={item.kind}>
       <div
         className="our-work-preview"
         style={{ backgroundImage: `linear-gradient(135deg, ${item.gradient[0]}, ${item.gradient[1]})` }}
@@ -156,17 +174,31 @@ function WorkCard({
           ))}
         </div>
         <div className="our-work-actions">
-          {variant === 'home' && item.explore ? (
-            <a
-              className="our-work-btn our-work-btn-primary our-work-btn-explore"
-              href={item.explore}
-              onClick={(e) => {
-                e.preventDefault()
-                navigate(item.explore as string)
-              }}
-            >
-              {t(item.kind === 'repair' ? 'works.exploreRepair' : 'works.exploreService')}
-            </a>
+          {variant === 'home' ? (
+            <>
+              {item.workUrl ? (
+                <a className="our-work-btn our-work-btn-primary" href={item.workUrl} target="_blank" rel="noopener noreferrer">
+                  <span>{t('works.viewWork')}</span>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              ) : (
+                <button type="button" className="our-work-btn our-work-btn-primary" onClick={() => onDetails(item)} aria-haspopup="dialog">
+                  {t('works.viewWork')}
+                </button>
+              )}
+              {exploreHref && (
+                <a
+                  className="our-work-btn our-work-btn-ghost"
+                  href={exploreHref}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    navigate(exploreHref)
+                  }}
+                >
+                  {t(item.kind === 'repair' ? 'works.exploreRepair' : 'works.exploreService')}
+                </a>
+              )}
+            </>
           ) : (
             <>
               <button type="button" className="our-work-btn our-work-btn-primary" onClick={() => onDetails(item)} aria-haspopup="dialog">
@@ -211,7 +243,7 @@ export function WorkShowcase({
   items: WorkItem[]
   filters: WorkFilterDef[]
   className?: string
-  /** 'home' = single explore CTA per card instead of details/WhatsApp */
+  /** 'home' = View Work + Explore actions instead of details/WhatsApp */
   variant?: 'default' | 'home'
 }) {
   const { t } = useApp()
@@ -258,7 +290,7 @@ export function WorkShowcase({
         </div>
       </div>
 
-      {variant !== 'home' && <WorkDetailsDialog item={detailsFor} onClose={() => setDetailsFor(null)} />}
+      <WorkDetailsDialog item={detailsFor} onClose={() => setDetailsFor(null)} />
     </section>
   )
 }

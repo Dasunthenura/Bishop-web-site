@@ -37,8 +37,11 @@ export interface WorkItem {
   /** optional working demo/live link — omit when unverified */
   demoUrl?: string
   url?: string
-  /** Home-card CTA destination (service deep link or /repair#our-work) */
+  /** Home-card secondary CTA destination (service deep link or repair anchor) */
   explore?: string
+  /** Verified live project/demo URL for the Home "View Work" action.
+      Omit when unverified — the card then opens the preview dialog. */
+  workUrl?: string
 }
 
 export const CATEGORY_LABEL_KEYS: Record<WorkCategory, DictKey> = {
@@ -174,7 +177,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.diagBody',
     detail: 'works.diagDetail',
     tags: ['works.diagTag1', 'works.diagTag2'],
-    explore: '/repair#our-work',
+    explore: '/repair#work-pc-diagnostic-sample',
   },
   {
     id: 'ssd-upgrade-sample',
@@ -188,7 +191,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.ssdBody',
     detail: 'works.ssdDetail',
     tags: ['works.ssdTag1', 'works.ssdTag2'],
-    explore: '/repair#our-work',
+    explore: '/repair#work-ssd-upgrade-sample',
   },
   {
     id: 'laptop-hardware-repair-sample',
@@ -202,7 +205,7 @@ export const WORKS: WorkItem[] = [
     body: 'works.hwBody',
     detail: 'works.hwDetail',
     tags: ['works.hwTag1', 'works.hwTag2'],
-    explore: '/repair#our-work',
+    explore: '/repair#work-laptop-hardware-repair-sample',
   },
 ]
 
