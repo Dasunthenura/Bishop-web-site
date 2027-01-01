@@ -640,7 +640,6 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
     let cancelled = false
     let tries = 0
     let userScrolled = false
-    let spotTimer: ReturnType<typeof setTimeout> | undefined
     let clearTimer: ReturnType<typeof setTimeout> | undefined
     let settleTimer: ReturnType<typeof setTimeout> | undefined
     const markUserScroll = () => {
@@ -665,29 +664,29 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
           const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset)
           window.scrollTo({ top, behavior })
         }
-        scrollToCard(el, reduced ? ('instant' as ScrollBehavior) : 'smooth')
-        const light = () => {
-          if (!cancelled) setSpotlight(routeHash)
-        }
-        if (reduced) light()
-        else spotTimer = setTimeout(light, 320)
+        /* Instant arrival: deep links must land deterministically on the
+           exact card — a smooth scroll through this scroll-driven sequence
+           can be interrupted (chunk load, layout shift, intro tween) and
+           leave the visitor at the top / on the first card. Reduced-motion
+           users get the same instant jump; the highlight pulse below is
+           motion-safe (static ring under prefers-reduced-motion). */
+        scrollToCard(el, 'instant' as ScrollBehavior)
+        setSpotlight(routeHash)
         clearTimer = setTimeout(
           () => {
             if (!cancelled) setSpotlight(null)
           },
-          reduced ? 1800 : 2120,
+          1800,
         )
-        /* Settle check: if the smooth scroll was interrupted (chunk load,
-           layout shift) and the visitor hasn't taken over, snap the exact
-           card into place. Never fights a user scroll. */
-        if (!reduced) {
-          settleTimer = setTimeout(() => {
-            if (cancelled || userScrolled) return
-            const now = document.getElementById(routeHash)
-            if (!now) return
-            if (Math.abs(now.getBoundingClientRect().top - offset) > 140) scrollToCard(now, 'instant' as ScrollBehavior)
-          }, 1000)
-        }
+        /* Settle check: if anything moved the page after arrival (late
+           layout shift) and the visitor hasn't taken over, put the exact
+           card back under the sticky elements. Never fights a user scroll. */
+        settleTimer = setTimeout(() => {
+          if (cancelled || userScrolled) return
+          const now = document.getElementById(routeHash)
+          if (!now) return
+          if (Math.abs(now.getBoundingClientRect().top - offset) > 140) scrollToCard(now, 'instant' as ScrollBehavior)
+        }, 900)
         return
       }
       if (tries++ < 120) requestAnimationFrame(seek)
@@ -698,7 +697,6 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
       window.removeEventListener('wheel', markUserScroll)
       window.removeEventListener('touchmove', markUserScroll)
       window.removeEventListener('keydown', markUserScroll)
-      if (spotTimer) clearTimeout(spotTimer)
       if (clearTimer) clearTimeout(clearTimer)
       if (settleTimer) clearTimeout(settleTimer)
     }

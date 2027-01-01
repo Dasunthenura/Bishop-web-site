@@ -126,7 +126,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return 'en'
     }
   })
-  const currentPath = () => `${window.location.pathname}${window.location.search}`
+  // Include the hash — parsePath needs it for software deep links
+  // (?category=x#card) on direct visits, refresh and Back/Forward. Without
+  // it the initial route and popstate handling silently lose the target.
+  const currentPath = () => `${window.location.pathname}${window.location.search}${window.location.hash}`
   const [route, setRoute] = useState<Route>(() => parsePath(currentPath()))
   const [menuOpen, setMenuOpen] = useState(false)
   const [jobs, setJobs] = useState<TrackingTicket[]>([])
