@@ -89,10 +89,69 @@ const ROTATION_RAD_PER_SEC = 0.45
 const PROGRESS_DAMP = 0.03
 
 /* ---------- colors (high-contrast on white) ---------- */
-const SLATE = '#0f172a'
-const EMERALD = '#059669'
-const MINT = '#10b981'
-const SUB = '#64748b'
+/**
+ * Route-scoped filter palettes. The renderer reads the *active* palette
+ * through a ref each frame — switching palette updates these color inputs
+ * in place; the prepared mesh, particle buffers and rAF loop are never
+ * recreated and the geometry/motion tuning above is untouched.
+ */
+export type ForgeThemeKey = 'all' | 'business' | 'personal' | 'automation'
+
+export interface ForgePalette {
+  /** deep/front lines + settled front vertices */
+  deep: string
+  /** halo/floor glow + settled front outline */
+  accent: string
+  /** dark/back lines + settled back vertices */
+  dark: string
+  /** subtle sub-lines */
+  sub: string
+  /** "r,g,b" triplet for rgba() glows */
+  glowRgb: string
+  /** unsettled cloud-particle fills (weighted, mostly deep/accent) */
+  cloud: string[]
+}
+
+export const FORGE_PALETTES: Record<ForgeThemeKey, ForgePalette> = {
+  // signature emerald + dark forest-charcoal (existing look)
+  all: {
+    deep: '#059669',
+    accent: '#10b981',
+    dark: '#0f172a',
+    sub: '#64748b',
+    glowRgb: '16,185,129',
+    cloud: ['#059669', '#059669', '#059669', '#10b981', '#10b981', '#0f172a'],
+  },
+  // deep emerald-teal + slate-green
+  business: {
+    deep: '#0f766e',
+    accent: '#0d9488',
+    dark: '#33544d',
+    sub: '#647c75',
+    glowRgb: '13,148,136',
+    cloud: ['#0f766e', '#0f766e', '#0f766e', '#0d9488', '#0d9488', '#33544d'],
+  },
+  // soft mint + cyan-teal
+  personal: {
+    deep: '#0891b2',
+    accent: '#34d399',
+    dark: '#155e75',
+    sub: '#6d9aa5',
+    glowRgb: '45,212,191',
+    cloud: ['#0891b2', '#0891b2', '#0891b2', '#34d399', '#34d399', '#155e75'],
+  },
+  // bright cyber-emerald + lime on dark tech
+  automation: {
+    deep: '#00a86b',
+    accent: '#84cc16',
+    dark: '#052e1b',
+    sub: '#4d7c6f',
+    glowRgb: '132,204,22',
+    cloud: ['#00a86b', '#00a86b', '#00a86b', '#84cc16', '#84cc16', '#052e1b'],
+  },
+}
+
+const DEFAULT_PALETTE = FORGE_PALETTES.all
 
 /* ---------- easing ---------- */
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -178,7 +237,9 @@ interface PreparedNode {
   phase: number
   driftPhase: number
   spin: number
-  cloudFill: string
+  /** index into the active palette's cloud fills — resolved per frame, so a
+      palette switch never needs the prepared buffers rebuilt */
+  cloudIndex: number
 }
 
 export interface Prepared {
@@ -205,8 +266,7 @@ export interface Prepared {
   edgesAlpha: number
 }
 
-const CLOUD_FILLS = [EMERALD, EMERALD, EMERALD, MINT, MINT, SLATE] // weighted: mostly emerald
-const CLOUD_FILLS_COUNT = CLOUD_FILLS.length
+const CLOUD_FILLS_COUNT = 6 // every palette cloud array has 6 weighted slots
 
 const MAX_EDGE_SEGS = 16
 
@@ -219,7 +279,7 @@ export function prepare(mesh: Mesh): Prepared {
     const driftPhase = rand(node.id, 41) * TWO_PI
     const cloudR = 2.5 + rand(node.id, 9) * 1.3
     const spin = 1.0 + rand(node.id, 11) * 0.9        // spiral turns as the particle descends
-    const cloudFill = CLOUD_FILLS[Math.floor(rand(node.id, 23) * CLOUD_FILLS_COUNT)]
+    const cloudIndex = Math.floor(rand(node.id, 23) * CLOUD_FILLS_COUNT)
     return {
       id: node.id,
       vx: node.vx,
@@ -235,7 +295,7 @@ export function prepare(mesh: Mesh): Prepared {
       phase,
       driftPhase,
       spin,
-      cloudFill,
+      cloudIndex,
     }
   })
 
@@ -268,7 +328,7 @@ export function prepare(mesh: Mesh): Prepared {
 
   const dots: DotRender[] = new Array(n)
   for (let i = 0; i < n; i++) {
-    dots[i] = { cx: 0, cy: 0, r: 0, opacity: 0, front: false, t: 0, fill: nodes[i].cloudFill, stage: nodes[i].stage }
+    dots[i] = { cx: 0, cy: 0, r: 0, opacity: 0, front: false, t: 0, fill: DEFAULT_PALETTE.cloud[nodes[i].cloudIndex], stage: nodes[i].stage }
   }
 
   const haloX = new Float32Array(n)
@@ -351,6 +411,7 @@ export function computeFrame(
   yaw: number,
   time = 0,
   vp: ForgeViewport = DEFAULT_VIEWPORT,
+  palette: ForgePalette = DEFAULT_PALETTE,
 ): Prepared {
   const cosY = Math.cos(yaw)
   const sinY = Math.sin(yaw)
@@ -507,7 +568,7 @@ export function computeFrame(
     d.opacity = Math.max(0.25, opacity)
     d.front = front
     d.t = t
-    d.fill = settled ? (front ? EMERALD : SLATE) : nd.cloudFill
+    d.fill = settled ? (front ? palette.deep : palette.dark) : palette.cloud[nd.cloudIndex] ?? palette.accent
     d.stage = nd.stage
   }
 
@@ -529,7 +590,7 @@ function strokeSegs(ctx: CanvasRenderingContext2D, segs: Seg[], count: number) {
   ctx.stroke()
 }
 
-export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp: ForgeViewport = DEFAULT_VIEWPORT) {
+export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp: ForgeViewport = DEFAULT_VIEWPORT, palette: ForgePalette = DEFAULT_PALETTE) {
   ctx.clearRect(vp.x0 - 4, vp.y0 - 4, vp.w + 8, vp.h + 8)
 
   ctx.lineCap = 'round'
@@ -540,9 +601,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp:
   ctx.translate(vp.ox, 524)
   ctx.scale(1, 19 / 150)
   const floorGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 150)
-  floorGrad.addColorStop(0, 'rgba(16,185,129,0.32)')
-  floorGrad.addColorStop(0.6, 'rgba(16,185,129,0.12)')
-  floorGrad.addColorStop(1, 'rgba(16,185,129,0)')
+  floorGrad.addColorStop(0, `rgba(${palette.glowRgb},0.32)`)
+  floorGrad.addColorStop(0.6, `rgba(${palette.glowRgb},0.12)`)
+  floorGrad.addColorStop(1, `rgba(${palette.glowRgb},0)`)
   ctx.globalAlpha = prepared.floorAlpha
   ctx.fillStyle = floorGrad
   ctx.beginPath()
@@ -550,26 +611,26 @@ export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp:
   ctx.fill()
   ctx.restore()
   ctx.globalAlpha = prepared.floorAlpha * 0.32
-  ctx.strokeStyle = MINT
+  ctx.strokeStyle = palette.accent
   ctx.lineWidth = 1.1
   ctx.beginPath()
   ctx.ellipse(vp.ox, 524, 150, 19, 0, 0, TWO_PI)
   ctx.stroke()
   ctx.globalAlpha = prepared.floorAlpha * 0.2
-  ctx.strokeStyle = EMERALD
+  ctx.strokeStyle = palette.deep
   ctx.lineWidth = 1
   ctx.beginPath()
   ctx.ellipse(vp.ox, 524, 102, 12.5, 0, 0, TWO_PI)
   ctx.stroke()
   ctx.globalAlpha = prepared.floorAlpha * 0.16
-  ctx.strokeStyle = SLATE
+  ctx.strokeStyle = palette.dark
   ctx.lineWidth = 0.9
   ctx.beginPath()
   ctx.ellipse(vp.ox, 524, 58, 7, 0, 0, TWO_PI)
   ctx.stroke()
 
   // back hemisphere — ghostly translucent lines
-  ctx.strokeStyle = SLATE
+  ctx.strokeStyle = palette.dark
   ctx.lineWidth = 0.7
   for (const b of prepared.bands) {
     ctx.globalAlpha = b.alpha * 0.16
@@ -588,7 +649,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp:
 
   // mint halo behind nearly-settled front vertices
   if (prepared.haloCount > 0) {
-    ctx.fillStyle = MINT
+    ctx.fillStyle = palette.accent
     ctx.globalAlpha = prepared.haloAlpha
     ctx.beginPath()
     for (let i = 0; i < prepared.haloCount; i++) {
@@ -601,21 +662,21 @@ export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp:
   }
 
   // front hemisphere — crisp dark slate + deep emerald
-  ctx.strokeStyle = EMERALD
+  ctx.strokeStyle = palette.deep
   ctx.lineWidth = 1.2
   for (const r of prepared.rings) {
     if (r.alpha <= 0.002 || r.fCount === 0) continue
     ctx.globalAlpha = r.alpha
     strokeSegs(ctx, r.fSegs, r.fCount)
   }
-  ctx.strokeStyle = SLATE
+  ctx.strokeStyle = palette.dark
   ctx.lineWidth = 1.2
   for (const b of prepared.bands) {
     if (b.alpha <= 0.002 || b.fCount === 0) continue
     ctx.globalAlpha = b.alpha
     strokeSegs(ctx, b.fSegs, b.fCount)
   }
-  ctx.strokeStyle = SUB
+  ctx.strokeStyle = palette.sub
   ctx.lineWidth = 0.75
   for (const b of prepared.bands) {
     if (b.alpha <= 0.002 || b.sfCount === 0) continue
@@ -625,7 +686,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp:
 
   // slit edges — crisp dark slate creases tracing the notch (front & faint back)
   if (prepared.edgeFCount > 0 && prepared.edgesAlpha > 0.002) {
-    ctx.strokeStyle = SLATE
+    ctx.strokeStyle = palette.dark
     ctx.lineWidth = 1.8
     ctx.globalAlpha = prepared.edgesAlpha * 0.95
     strokeSegs(ctx, prepared.edgesF, prepared.edgeFCount)
@@ -648,7 +709,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp:
     ctx.arc(d.cx, d.cy, d.r, 0, TWO_PI)
     ctx.fill()
     if (settled && d.front) {
-      ctx.strokeStyle = MINT
+      ctx.strokeStyle = palette.accent
       ctx.lineWidth = 1.1
       ctx.stroke()
     }
@@ -656,6 +717,48 @@ export function drawFrame(ctx: CanvasRenderingContext2D, prepared: Prepared, vp:
 
   ctx.globalAlpha = 1
 }
+
+/* ---------- palette interpolation (colors only; motion untouched) ---------- */
+
+type Rgb = [number, number, number]
+interface RgbPalette { deep: Rgb; accent: Rgb; dark: Rgb; sub: Rgb; glowRgb: Rgb; cloud: Rgb[] }
+
+function hexToRgb(hex: string): Rgb {
+  const n = parseInt(hex.replace('#', ''), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+function rgbCss(c: Rgb): string {
+  return `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`
+}
+function paletteToRgb(p: ForgePalette): RgbPalette {
+  const triple = p.glowRgb.split(',').map(Number) as unknown as Rgb
+  return {
+    deep: hexToRgb(p.deep),
+    accent: hexToRgb(p.accent),
+    dark: hexToRgb(p.dark),
+    sub: hexToRgb(p.sub),
+    glowRgb: [triple[0] || 0, triple[1] || 0, triple[2] || 0],
+    cloud: p.cloud.map(hexToRgb),
+  }
+}
+function cloneRgbPalette(p: RgbPalette): RgbPalette {
+  const c = (v: Rgb): Rgb => [v[0], v[1], v[2]]
+  return { deep: c(p.deep), accent: c(p.accent), dark: c(p.dark), sub: c(p.sub), glowRgb: c(p.glowRgb), cloud: p.cloud.map(c) }
+}
+function lerpRgb(a: Rgb, b: Rgb, k: number): Rgb {
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
+}
+function lerpPalette(a: RgbPalette, b: RgbPalette, k: number): RgbPalette {
+  return {
+    deep: lerpRgb(a.deep, b.deep, k),
+    accent: lerpRgb(a.accent, b.accent, k),
+    dark: lerpRgb(a.dark, b.dark, k),
+    sub: lerpRgb(a.sub, b.sub, k),
+    glowRgb: lerpRgb(a.glowRgb, b.glowRgb, k),
+    cloud: a.cloud.map((c, i) => lerpRgb(c, b.cloud[i] ?? b.accent, k)),
+  }
+}
+const PALETTE_TRANSITION_MS = 550
 
 /* ==================================================================
    BishopAssembly — the whole piece, one <canvas> instance
@@ -666,12 +769,16 @@ export function BishopAssembly({
   ariaLabel,
   canvasRef: outerCanvasRef,
   viewport = DEFAULT_VIEWPORT,
+  palette = DEFAULT_PALETTE,
 }: {
   progress: MotionValue<number>
   ariaLabel: string
   canvasRef?: React.RefObject<HTMLCanvasElement | null>
   /** tight logical frame to crop/scale the drawing into — desktop default. */
   viewport?: ForgeViewport
+  /** active filter palette — colors cross-fade in place; the prepared mesh,
+      particle buffers and rAF loop are never recreated on palette change. */
+  palette?: ForgePalette
 }) {
   const reduced = useReducedMotion()
   const internalCanvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -682,11 +789,46 @@ export function BishopAssembly({
   const rafRef = useRef<number | null>(null)
   const isInViewRef = useRef(true)
   const reducedRef = useRef(false)
+  /* palette cross-fade state — refs only, so a palette change never
+     re-runs the mount effect below or recreates the scene */
+  const displayPaletteRef = useRef<ForgePalette>({
+    deep: palette.deep, accent: palette.accent, dark: palette.dark, sub: palette.sub,
+    glowRgb: palette.glowRgb, cloud: [...palette.cloud],
+  })
+  const currentRgbRef = useRef<RgbPalette>(paletteToRgb(palette))
+  const paletteAnimRef = useRef<{ from: RgbPalette; to: RgbPalette; start: number } | null>(null)
+  const drawNowRef = useRef<(() => void) | null>(null)
+  const writeDisplayPalette = (c: RgbPalette) => {
+    const d = displayPaletteRef.current
+    d.deep = rgbCss(c.deep)
+    d.accent = rgbCss(c.accent)
+    d.dark = rgbCss(c.dark)
+    d.sub = rgbCss(c.sub)
+    d.glowRgb = `${Math.round(c.glowRgb[0])},${Math.round(c.glowRgb[1])},${Math.round(c.glowRgb[2])}`
+    d.cloud = c.cloud.map(rgbCss)
+  }
 
   const mesh = useMemo(() => getForgeMesh(), [])
   const prepared = useMemo(() => prepare(mesh), [mesh])
 
   reducedRef.current = !!reduced
+
+  /* palette switch: start a colors-only cross-fade (the running rAF loop
+     picks it up next frame); reduced motion snaps + redraws once */
+  useEffect(() => {
+    paletteAnimRef.current = {
+      from: cloneRgbPalette(currentRgbRef.current),
+      to: paletteToRgb(palette),
+      start: performance.now(),
+    }
+    if (reducedRef.current) {
+      currentRgbRef.current = paletteToRgb(palette)
+      paletteAnimRef.current = null
+      writeDisplayPalette(currentRgbRef.current)
+      drawNowRef.current?.()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [palette])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -716,9 +858,18 @@ export function BishopAssembly({
 
     const drawNow = () => {
       if (!fit()) return
-      computeFrame(prepared, smoothProgressRef.current, rotationRef.current, performance.now(), viewport)
-      drawFrame(ctx, prepared, viewport)
+      const anim = paletteAnimRef.current
+      if (anim) {
+        const kRaw = clamp01((performance.now() - anim.start) / PALETTE_TRANSITION_MS)
+        currentRgbRef.current = lerpPalette(anim.from, anim.to, easeInOut(kRaw))
+        writeDisplayPalette(currentRgbRef.current)
+        if (kRaw >= 1) paletteAnimRef.current = null
+      }
+      const activePalette = displayPaletteRef.current
+      computeFrame(prepared, smoothProgressRef.current, rotationRef.current, performance.now(), viewport, activePalette)
+      drawFrame(ctx, prepared, viewport, activePalette)
     }
+    drawNowRef.current = drawNow
 
     const stopLoop = () => {
       if (rafId !== null) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
   motion,
   useReducedMotion,
@@ -10,12 +10,16 @@ import {
 } from 'framer-motion'
 import {
   ArrowUpRight,
-  BadgeCheck,
+  Bot,
+  CalendarCheck,
   Check,
+  FileText,
   Globe2,
+  Heart,
   Layers,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Store,
 } from 'lucide-react'
 import { useApp, useLocalised } from '../lib/store'
@@ -24,106 +28,152 @@ import { WhatsAppIcon, waLink } from '../components/brand'
 import { site } from '../lib/i18n'
 import { Reveal, SectionHead } from '../components/layout'
 import { WhatsAppBand } from './home'
-import { BishopAssembly, TIGHT_VIEWPORT } from '../components/ForgeBishopAssembly'
+import { BishopAssembly, FORGE_PALETTES, TIGHT_VIEWPORT, type ForgeThemeKey } from '../components/ForgeBishopAssembly'
 import ForgeHeroParticles from '../components/ForgeHeroParticles'
 
 /* ------------------------------------------------------------------
    The Digital Forge — transparent floating plexus bishop.
    One continuous sequence: hero copy on the left, the single bishop
-   in the right rail (same instance throughout), five scrolling service
-   cards + final contact CTA. 768px+ = two columns; phones stack with a
+   in the right rail (same instance throughout), nine filterable
+   scrolling service cards + final contact CTA. 768px+ = two columns; phones stack with a
    compact sticky artwork above the scrolling content. One 0%→100%
    scroll-driven assembly, reverse-on-scroll-up, reduced motion =
    completed state.
 ------------------------------------------------------------------ */
 
-interface StageDef {
-  n: number
+type ServiceCategory = Exclude<ForgeThemeKey, 'all'>
+/** filter state — 'all' shows every service in Business → Personal → Automation order */
+type ForgeFilter = ForgeThemeKey
+
+interface ServiceDef {
+  id: string
+  category: ServiceCategory
   icon: ComponentType<{ size?: number | string; strokeWidth?: number | string }>
-  primary: DictKey
-  phase: DictKey
+  title: DictKey
   body: DictKey
   points: DictKey[]
 }
 
-/* Per-stage reveal window (master progress) — each later card fades in
-   in sync with its bishop stage */
-const REVEAL_WINDOWS: [number, number][] = [
-  [0, 0.16],       // POS — intro beat
-  [0.22, 0.36],    // Websites — stem
-  [0.42, 0.56],    // Mobile Apps — collar
-  [0.62, 0.76],    // Maintenance & Support — head
-  [0.82, 0.96],    // Warranty — finial
+const CATEGORY_KEYS: Record<ServiceCategory, DictKey> = {
+  business: 'software.filterBusiness',
+  personal: 'software.filterPersonal',
+  automation: 'software.filterAutomation',
+}
+
+const FILTERS: { value: ForgeFilter; label: DictKey }[] = [
+  { value: 'all', label: 'software.filterAll' },
+  { value: 'business', label: 'software.filterBusiness' },
+  { value: 'personal', label: 'software.filterPersonal' },
+  { value: 'automation', label: 'software.filterAutomation' },
 ]
 
-const STAGE_PRIMARY_KEYS: DictKey[] = [
-  'software.svc1Primary',
-  'software.svc2Primary',
-  'software.svc3Primary',
-  'software.svc4Primary',
-  'software.svc5Primary',
-]
-
-const STAGES: StageDef[] = [
+/* The nine services, in Business → Personal → Automation order.
+   Where copy already existed for a service it is reused as-is. */
+const SERVICES: ServiceDef[] = [
   {
-    n: 1,
+    id: 'pos',
+    category: 'business',
     icon: Store,
-    primary: 'software.svc1Primary',
-    phase: 'software.stage1Phase',
-    body: 'software.stage1Body',
+    title: 'software.svcPosTitle',
+    body: 'software.svcPosBody',
     points: ['software.stage1Point1', 'software.stage1Point2', 'software.stage1Point3'],
   },
   {
-    n: 2,
+    id: 'websites',
+    category: 'business',
     icon: Globe2,
-    primary: 'software.svc2Primary',
-    phase: 'software.stage2Phase',
+    title: 'software.svcWebTitle',
     body: 'software.stage2Body',
     points: ['software.stage2Point1', 'software.stage2Point2', 'software.stage2Point3'],
   },
   {
-    n: 3,
+    id: 'mobile-apps',
+    category: 'business',
     icon: Smartphone,
-    primary: 'software.svc3Primary',
-    phase: 'software.stage3Phase',
+    title: 'software.svcMobileTitle',
     body: 'software.stage3Body',
     points: ['software.stage3Point1', 'software.stage3Point2', 'software.stage3Point3'],
   },
   {
-    n: 4,
+    id: 'maintenance',
+    category: 'business',
     icon: ShieldCheck,
-    primary: 'software.svc4Primary',
-    phase: 'software.stage4Phase',
+    title: 'software.svc4Primary',
     body: 'software.stage4Body',
     points: ['software.stage4Point1', 'software.stage4Point2', 'software.stage4Point3'],
   },
   {
-    n: 5,
-    icon: BadgeCheck,
-    primary: 'software.svc5Primary',
-    phase: 'software.stage5Phase',
-    body: 'software.stage5Body',
-    points: ['software.stage5Point1', 'software.stage5Point2', 'software.stage5Point3'],
+    id: 'wedding-invitations',
+    category: 'personal',
+    icon: Heart,
+    title: 'software.svcWeddingTitle',
+    body: 'software.svcWeddingBody',
+    points: ['software.svcWeddingPoint1', 'software.svcWeddingPoint2', 'software.svcWeddingPoint3'],
+  },
+  {
+    id: 'digital-cv',
+    category: 'personal',
+    icon: FileText,
+    title: 'software.svcCvTitle',
+    body: 'software.svcCvBody',
+    points: ['software.svcCvPoint1', 'software.svcCvPoint2', 'software.svcCvPoint3'],
+  },
+  {
+    id: 'solo-booking',
+    category: 'personal',
+    icon: CalendarCheck,
+    title: 'software.svcSoloTitle',
+    body: 'software.svcSoloBody',
+    points: ['software.svcSoloPoint1', 'software.svcSoloPoint2', 'software.svcSoloPoint3'],
+  },
+  {
+    id: 'whatsapp-chatbots',
+    category: 'automation',
+    icon: Bot,
+    title: 'software.svcBotTitle',
+    body: 'software.svcBotBody',
+    points: ['software.svcBotPoint1', 'software.svcBotPoint2', 'software.svcBotPoint3'],
+  },
+  {
+    id: 'ai-workflows',
+    category: 'automation',
+    icon: Sparkles,
+    title: 'software.svcAiTitle',
+    body: 'software.svcAiBody',
+    points: ['software.svcAiPoint1', 'software.svcAiPoint2', 'software.svcAiPoint3'],
   },
 ]
+
+/* Per-card reveal window (master progress), re-derived from the *visible*
+   card count after every filter change: cards reveal across the whole
+   0→1 master timeline, so even a 2-card filter still reaches 100%.
+   The transform ranges/timings inside StageCard are unchanged. */
+function revealWindow(index: number, count: number): [number, number] {
+  if (count <= 0) return [0, 0.16]
+  const step = 1 / count
+  const start = index === 0 ? 0 : index * step + step * 0.18
+  const end = Math.min(0.98, start + step * 0.72)
+  return [start, Math.max(end, start + 0.04)]
+}
 
 /* ==================================================================
    One service card (left column)
    ================================================================== */
 
 function StageCard({
-  stage,
+  service,
   progress,
   animated,
   reveal,
 }: {
-  stage: (typeof STAGES)[number]
+  service: ServiceDef
   progress: MotionValue<number>
   animated: boolean
   reveal: [number, number]
 }) {
   const { t } = useApp()
-  const Icon = stage.icon
+  const Icon = service.icon
+  const title = t(service.title)
   const cardRef = useRef<HTMLElement | null>(null)
   const [active, setActive] = useState(false)
   const [ra, rb] = reveal
@@ -144,8 +194,9 @@ function StageCard({
   return (
     <motion.article
       ref={cardRef as never}
-      id={`forge-stage-${stage.n}`}
-      aria-label={t(stage.primary)}
+      id={`forge-service-${service.id}`}
+      data-category={service.category}
+      aria-label={title}
       aria-current={active ? 'step' : undefined}
       style={animated ? { opacity: cardOpacity, y: cardY } : undefined}
       className={`forge-card${active ? ' is-active' : ''}`}
@@ -155,21 +206,19 @@ function StageCard({
         {t('software.cardActive')}
       </span>
 
-      <span className="forge-card-eyebrow">
-        {`${String(stage.n).padStart(2, '0')} • ${t(stage.phase)}`}
-      </span>
+      <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
 
       <div className="flex items-center gap-3">
         <span className="forge-icon" aria-hidden="true">
           <Icon size={20} strokeWidth={1.9} />
         </span>
-        <h2 className="forge-card-title">{t(stage.primary)}</h2>
+        <h2 className="forge-card-title">{title}</h2>
       </div>
 
-      <p className="forge-card-body">{t(stage.body)}</p>
+      <p className="forge-card-body">{t(service.body)}</p>
 
       <ul className="forge-points">
-        {stage.points.map((key) => (
+        {service.points.map((key) => (
           <li key={key}>
             <span className="forge-point-mark" aria-hidden="true">
               <Check size={10} strokeWidth={3.4} />
@@ -179,12 +228,15 @@ function StageCard({
         ))}
       </ul>
 
-      {stage.n === 5 && (
-        <p className="forge-warranty">
-          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-deep" aria-hidden="true" />
-          <span>{t('software.warrantyNote')}</span>
-        </p>
-      )}
+      <a
+        className="forge-card-cta"
+        href={waLink(t('software.cardMessageAsk', { svc: title }))}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <WhatsAppIcon size={15} />
+        <span>{t('software.cardCtaInquire')}</span>
+      </a>
     </motion.article>
   )
 }
@@ -254,17 +306,25 @@ function Hero({
    Floating pill — live assembly % under the bishop
    ================================================================== */
 
-function AssemblyPill({ progress, reduced }: { progress: MotionValue<number>; reduced: boolean }) {
+function AssemblyPill({
+  progress,
+  reduced,
+  labels,
+}: {
+  progress: MotionValue<number>
+  reduced: boolean
+  /** visible service titles, in order — the pill follows whatever list is shown */
+  labels: DictKey[]
+}) {
   const { t } = useApp()
   const pctText = useTransform(progress, (v) =>
     reduced ? '100%' : `${Math.round(v * 100)}%`,
   )
   const barWidth = useTransform(progress, (v) => `${Math.round(v * 100)}%`)
-  const stageKey = useTransform(progress, (v) =>
-    reduced
-      ? STAGE_PRIMARY_KEYS[4]
-      : STAGE_PRIMARY_KEYS[Math.min(4, Math.max(0, Math.floor(v * 5)))],
-  )
+  const stageKey = useTransform(progress, (v) => {
+    const last = Math.max(0, labels.length - 1)
+    return reduced ? labels[last] : labels[Math.min(last, Math.max(0, Math.floor(v * labels.length)))]
+  })
   const stageLabel = useTransform(stageKey, (key) => t(key as DictKey))
   return (
     <div className="forge-pill" aria-live="polite">
@@ -299,34 +359,25 @@ function useMobile(): boolean {
 }
 
 function MobileStageCard({
-  stage,
+  service,
   t,
 }: {
-  stage: (typeof STAGES)[number]
+  service: ServiceDef
   t: (key: DictKey, vars?: Record<string, string | number>) => string
 }) {
-  const Icon = stage.icon
-  const svcName = t(stage.primary)
-  const isQuote = stage.n <= 3
-  const ctaKey: DictKey = isQuote ? 'software.cardCtaQuote' : 'software.cardCtaAsk'
-  const msgKey: DictKey = isQuote ? 'software.cardMessageQuote' : 'software.cardMessageAsk'
-  const href = waLink(t(msgKey, { svc: svcName }))
+  const Icon = service.icon
+  const title = t(service.title)
+  const href = waLink(t('software.cardMessageAsk', { svc: title }))
   return (
-    <a
-      data-forge-card
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="forge-card forge-mobile-card"
-      aria-label={`${svcName} — ${t(ctaKey).replace(' →', '')}`}
-    >
+    <article data-forge-card data-category={service.category} className="forge-card forge-mobile-card">
+      <span className="forge-card-cat">{t(CATEGORY_KEYS[service.category])}</span>
       <span className="forge-mobile-card-icon" aria-hidden="true">
         <Icon size={20} strokeWidth={1.9} />
       </span>
-      <span className="forge-card-title">{svcName}</span>
-      <span className="forge-card-body">{t(stage.body)}</span>
+      <span className="forge-card-title">{title}</span>
+      <span className="forge-card-body">{t(service.body)}</span>
       <ul className="forge-points">
-        {stage.points.map((key) => (
+        {service.points.map((key) => (
           <li key={key}>
             <span className="forge-point-mark" aria-hidden="true">
               <Check size={10} strokeWidth={3.4} />
@@ -335,17 +386,56 @@ function MobileStageCard({
           </li>
         ))}
       </ul>
-      {stage.n === 5 && (
-        <p className="forge-warranty">
-          <ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-deep" aria-hidden="true" />
-          <span>{t('software.warrantyNote')}</span>
-        </p>
-      )}
-      <span className="forge-mobile-card-cta" aria-hidden="true">
+      <a
+        className="forge-mobile-card-cta"
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${t('software.cardCtaInquire')} — ${title}`}
+      >
         <WhatsAppIcon size={15} />
-        <span>{t(ctaKey)}</span>
+        <span>{t('software.cardCtaInquire')}</span>
+      </a>
+    </article>
+  )
+}
+
+/* ==================================================================
+   Category filters — centered pill row below the hero.
+   Native buttons (keyboard accessible) with aria-pressed + visible focus.
+   ================================================================== */
+
+function CategoryFilters({
+  value,
+  onChange,
+  count,
+}: {
+  value: ForgeFilter
+  onChange: (next: ForgeFilter) => void
+  count: number
+}) {
+  const { t } = useApp()
+  return (
+    <div className="forge-filters" role="group" aria-label={t('software.filterLabel')}>
+      {FILTERS.map((f) => {
+        const active = f.value === value
+        return (
+          <button
+            key={f.value}
+            type="button"
+            className={`forge-filter${active ? ' is-active' : ''}`}
+            data-filter={f.value}
+            aria-pressed={active}
+            onClick={() => onChange(f.value)}
+          >
+            {t(f.label)}
+          </button>
+        )
+      })}
+      <span className="sr-only" role="status" aria-live="polite">
+        {t('software.filterShowing', { n: count })}
       </span>
-    </a>
+    </div>
   )
 }
 
@@ -367,6 +457,22 @@ function readSafeAreaTop(): number {
 function ForgeSequence({ reduced }: { reduced: boolean }) {
   const { t } = useApp()
   const isMobile = useMobile()
+  /* category filter — lives here so the sequence (and the single Bishop
+     instance inside it) stays mounted across filter changes; only the
+     visible card list + palette change. No intro replay. */
+  const [filter, setFilter] = useState<ForgeFilter>('all')
+  const visibleServices = useMemo(
+    () => (filter === 'all' ? SERVICES : SERVICES.filter((s) => s.category === filter)),
+    [filter],
+  )
+  const palette = FORGE_PALETTES[filter]
+  /* after a filter change the sequence height/card positions changed —
+     nudge a remeasure so the scroll-progress milestones (useScroll target
+     measurements + the mobile reading-area stages) reflect the new list */
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')))
+    return () => cancelAnimationFrame(raf)
+  }, [filter])
   const sequenceRef = useRef<HTMLDivElement | null>(null)
   const cardsRef = useRef<HTMLDivElement | null>(null)
   /* mobile — the target assembly progress driven by which card is in the
@@ -495,7 +601,7 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
         // reading area's bottom edge (just above the fixed bottom navigation)
         if (cards[i].getBoundingClientRect().top <= navTop - 4) stage = i + 1
       }
-      mobileStageRef.current = stage / STAGES.length
+      mobileStageRef.current = Math.min(1, stage / Math.max(1, visibleServices.length))
     }
     onUpdate()
     window.addEventListener('scroll', onUpdate, { passive: true })
@@ -504,7 +610,11 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
       window.removeEventListener('scroll', onUpdate)
       window.removeEventListener('resize', onUpdate)
     }
-  }, [isMobile])
+    // re-measure after every filter change: the visible card set (and its
+    // positions) changed, so the reading-area stage recomputes from the DOM
+    // above — with 2 cards the last one still targets 100%
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMobile, filter])
 
   /* Measure the real header + rail heights (never fixed rem values) and keep
      the mobile clip band glued to the lower edge of the bishop area. */
@@ -568,8 +678,10 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
   if (isMobile) {
     /* ------- phones — sticky centered Bishop above five always-expanded cards ------- */
     return (
-      <div ref={sequenceRef} className="forge-sequence forge-sequence-mobile" aria-label={t('software.heroServices')}>
+      <div ref={sequenceRef} className="forge-sequence forge-sequence-mobile" data-forge-theme={filter} aria-label={t('software.heroServices')}>
         <Hero bandRef={bandRef} />
+
+        <CategoryFilters value={filter} onChange={setFilter} count={visibleServices.length} />
 
         {/* particle layer — hero particles ride this layer into the sticky bishop */}
         <svg ref={particleLayerRef} className="forge-particle-layer" aria-hidden="true">
@@ -594,18 +706,19 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
               ariaLabel={t('software.figureLabel')}
               canvasRef={canvasRef}
               viewport={TIGHT_VIEWPORT}
+              palette={palette}
             />
           </div>
           <div className="forge-mobile-fade" aria-hidden="true" />
         </div>
 
-        {/* services — five always-expanded cards, one scroll */}
+        {/* services — visible always-expanded cards, one scroll */}
         <div className="forge-mobile-services">
           <h2 className="forge-mobile-services-title">{t('software.heroServices')}</h2>
           <ol className="forge-mobile-card-list">
-            {STAGES.map((stage) => (
-              <li key={stage.n}>
-                <MobileStageCard stage={stage} t={t} />
+            {visibleServices.map((service) => (
+              <li key={service.id}>
+                <MobileStageCard service={service} t={t} />
               </li>
             ))}
           </ol>
@@ -616,8 +729,10 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
     )
   }
   return (
-    <div ref={sequenceRef} className="forge-sequence" aria-label={t('software.heroServices')}>
+    <div ref={sequenceRef} className="forge-sequence" data-forge-theme={filter} aria-label={t('software.heroServices')}>
       <Hero bandRef={bandRef} />
+
+      <CategoryFilters value={filter} onChange={setFilter} count={visibleServices.length} />
 
       {/* particle layer — hero particles ride this layer into the rail */}
       <svg ref={particleLayerRef} className="forge-particle-layer" aria-hidden="true">
@@ -634,15 +749,15 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
       />
 
       <div className="forge-body">
-        {/* left column — 5 scrolling service cards + final contact CTA */}
+        {/* left column — visible scrolling service cards + final contact CTA */}
         <div ref={cardsRef} className="forge-cards">
-          {STAGES.map((stage, i) => (
+          {visibleServices.map((service, i) => (
             <StageCard
-              key={stage.n}
-              stage={stage}
+              key={service.id}
+              service={service}
               progress={master}
               animated={!reduced}
-              reveal={REVEAL_WINDOWS[i] ?? [0, 0.16]}
+              reveal={revealWindow(i, visibleServices.length)}
             />
           ))}
           <ContactCtaSection />
@@ -660,9 +775,9 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
               <span className="forge-tick forge-tick-tr" aria-hidden="true">+</span>
               <span className="forge-tick forge-tick-bl" aria-hidden="true">+</span>
               <span className="forge-tick forge-tick-br" aria-hidden="true">+</span>
-              <BishopAssembly progress={master} ariaLabel={t('software.figureLabel')} canvasRef={canvasRef} />
+              <BishopAssembly progress={master} ariaLabel={t('software.figureLabel')} canvasRef={canvasRef} palette={palette} />
             </div>
-            <AssemblyPill progress={master} reduced={reduced} />
+            <AssemblyPill progress={master} reduced={reduced} labels={visibleServices.map((s) => s.title)} />
           </div>
         </div>
       </div>
