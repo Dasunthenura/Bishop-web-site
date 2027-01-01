@@ -191,7 +191,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const seek = () => {
         const el = document.getElementById(hash)
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
           return
         }
         if (tries++ < 40) requestAnimationFrame(seek)

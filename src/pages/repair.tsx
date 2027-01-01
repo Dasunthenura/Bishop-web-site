@@ -20,6 +20,8 @@ import { site } from '../lib/i18n'
 import { Reveal, SectionHead } from '../components/layout'
 import { WhatsAppIcon, waLink } from '../components/brand'
 import { TrackSearch } from '../components/track-search'
+import { WorkShowcase } from '../components/work-showcase'
+import { repairWorks } from '../data/works'
 
 const faultOptions = [
   { key: 'services.repairTitle', label: 'No power / won\'t turn on', si: 'පණ නොගැන්වේ', body: 'repair.f1', icon: Cpu },
@@ -307,6 +309,19 @@ export default function RepairPage() {
           </div>
         </div>
       </section>
+
+      {/* our repair work */}
+      <WorkShowcase
+        titleKey="works.repairTitle"
+        leadKey="works.repairLead"
+        items={repairWorks}
+        filters={[
+          { value: 'all', label: 'software.filterAll' },
+          { value: 'hardware', label: 'works.catHardware' },
+          { value: 'diagnostics', label: 'works.catDiagnostics' },
+          { value: 'upgrades', label: 'works.catUpgrades' },
+        ]}
+      />
 
       {/* trust + hours */}
       <section className="bg-white py-14 sm:py-20">

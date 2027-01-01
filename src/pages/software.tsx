@@ -30,6 +30,8 @@ import { Reveal, SectionHead } from '../components/layout'
 import { WhatsAppBand } from './home'
 import { BishopAssembly, FORGE_PALETTES, TIGHT_VIEWPORT, type ForgeThemeKey } from '../components/ForgeBishopAssembly'
 import ForgeHeroParticles from '../components/ForgeHeroParticles'
+import { WorkShowcase } from '../components/work-showcase'
+import { softwareWorks } from '../data/works'
 
 /* ------------------------------------------------------------------
    The Digital Forge — transparent floating plexus bishop.
@@ -292,37 +294,6 @@ function StageCard({
   )
 }
 
-/* ==================================================================
-   Contact CTA — the final section of the left column
-   ================================================================== */
-
-function ContactCtaSection({ showComplete = true }: { showComplete?: boolean }) {
-  const { t } = useApp()
-  return (
-    <section id="forge-cta" aria-labelledby="forge-cta-title" className="forge-cta-section">
-      {showComplete && (
-        <div className="forge-complete">
-          <Check size={13} strokeWidth={3.4} aria-hidden="true" />
-          {t('software.completionTitle')}
-        </div>
-      )}
-      <h3 id="forge-cta-title" className="forge-cta-title">
-        {t('software.ctaTitle')}
-      </h3>
-      <p className="forge-cta-body">{t('software.ctaBody')}</p>
-      <div className="forge-cta">
-        <a href={waLink(t('software.ctaMessage'))} target="_blank" rel="noopener noreferrer" className="btn btn-whatsapp btn-lg">
-          <WhatsAppIcon size={18} />
-          {t('software.ctaButton')}
-        </a>
-        <a href="/contact" className="btn btn-primary btn-lg">
-          {t('software.ctaQuote')}
-          <ArrowUpRight size={17} aria-hidden="true" />
-        </a>
-      </div>
-    </section>
-  )
-}
 
 /* ==================================================================
    Hero — copy only; the bishop lives in the right rail for the whole
@@ -640,9 +611,6 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
   /* mobile — the target assembly progress driven by which card is in the
      reading area (set during scrolling; the rAF loop damps to it) */
   const mobileStageRef = useRef(0.2)
-  /* completion state — the banner only shows once the bishop reaches ~100% */
-  const [complete, setComplete] = useState(false)
-  const completeRef = useRef(false)
   const bandRef = useRef<HTMLDivElement | null>(null)
   const particleLayerRef = useRef<SVGSVGElement | null>(null)
   const particleGroupRef = useRef<SVGGElement | null>(null)
@@ -659,14 +627,6 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
     offset: ['start start', 'end 85%'],
   })
   const master = useMotionValue(0)
-  useMotionValueEvent(master, 'change', (v) => {
-    const done = v >= 0.97
-    if (done !== completeRef.current) {
-      completeRef.current = done
-      setComplete(done)
-    }
-  })
-
   // One continuous timeline. On first load at the top, the intro plays
   // automatically (dots travel right, the base assembles, the first card
   // fades in). As soon as the visitor scrolls, the same value is driven by
@@ -674,8 +634,6 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
   useEffect(() => {
     if (reduced) {
       master.set(1)
-      completeRef.current = true
-      setComplete(true)
       return
     }
     const INTRO_END = 0.168
@@ -886,8 +844,6 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
           </ol>
         </div>
 
-        <ContactCtaSection showComplete={complete} />
-
         <ServiceDetailsDialog service={detailsFor} onClose={() => setDetailsFor(null)} />
       </div>
     )
@@ -925,7 +881,6 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
               onDetails={setDetailsFor}
             />
           ))}
-          <ContactCtaSection />
         </div>
 
         {/* right rail — background-free floating bishop + live pill */}
@@ -962,6 +917,21 @@ export default function SoftwarePage() {
   return (
     <div className="page-enter">
       <ForgeSequence reduced={!!reduced} />
+
+      {/* Our Software Work — outside the sticky forge sequence and its
+          measured scroll area; filters are independent of the service filters */}
+      <WorkShowcase
+        titleKey="works.softwareTitle"
+        leadKey="works.softwareLead"
+        items={softwareWorks}
+        filters={[
+          { value: 'all', label: 'software.filterAll' },
+          { value: 'business', label: 'software.filterBusiness' },
+          { value: 'personal', label: 'software.filterPersonal' },
+          { value: 'automation', label: 'software.filterAutomation' },
+        ]}
+        className="bg-mist py-14 sm:py-20"
+      />
 
       <TrackAndPortfolio />
     </div>
