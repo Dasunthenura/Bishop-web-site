@@ -64,6 +64,17 @@ export interface Product {
   updated_at: string
 }
 
+export type WorkType = 'software' | 'repair'
+export type WorkDbCategory =
+  | 'business'
+  | 'personal'
+  | 'automation'
+  | 'hardware'
+  | 'diagnostics'
+  | 'upgrades'
+export type ShowcaseCategory = 'websites' | 'pos' | 'invitations' | 'cv' | 'automation' | 'repairs'
+export type WorkStatusBadge = 'live' | 'demo' | 'sample' | 'completed'
+
 export interface Project {
   id: string
   title: string
@@ -77,6 +88,16 @@ export interface Project {
   gradient: string
   published: boolean
   sort: number
+  /* Rich showcase fields (optional — older records may not have them) */
+  workType?: WorkType
+  category?: WorkDbCategory
+  showcaseCategory?: ShowcaseCategory
+  description?: string
+  coverImage?: string | null
+  linkLabel?: string
+  statusBadge?: WorkStatusBadge
+  highlights?: string[]
+  whatsappMessage?: string
 }
 
 export interface Pulse {

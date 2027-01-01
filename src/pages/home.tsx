@@ -26,11 +26,13 @@ import { Logo, WhatsAppIcon, waLink } from '../components/brand'
 import { TrackSearch } from '../components/track-search'
 import { ProductCard } from '../components/store-card'
 import { PublicServiceRow } from '../components/service-board'
+import { WorkShowcase } from '../components/work-showcase'
+import { mergeWorks } from '../data/works'
 
 /* --------------------------------- hero -------------------------------- */
 
 function Hero() {
-  const { t, navigate, lang, projects } = useApp()
+  const { t, navigate, lang } = useApp()
   return (
     <section className="relative overflow-hidden bg-white">
       <div className="pointer-events-none absolute inset-0 circuit circuit-fade opacity-[0.85]" aria-hidden="true" />
@@ -74,7 +76,7 @@ function Hero() {
               className="mt-6 flex animate-[fade-up_.7s_cubic-bezier(.22,1,.36,1)_both] flex-col gap-2.5 sm:flex-row sm:items-center"
               style={{ animationDelay: '250ms' }}
             >
-              <button type="button" onClick={() => (projects.length ? navigate('/software', { hash: 'work' }) : navigate('/software'))} className="btn btn-primary group">
+              <button type="button" onClick={() => navigate('/', { hash: 'our-work' })} className="btn btn-primary group">
                 {t('hero.workCta')}
                 <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
               </button>
@@ -568,6 +570,7 @@ function LocationStrip() {
 }
 
 export default function HomePage() {
+  const { projects } = useApp()
   return (
     <>
       <Hero />
@@ -576,6 +579,23 @@ export default function HomePage() {
       <Why />
       <FeaturedPicks />
       <SoftwarePreview />
+      <WorkShowcase
+        id="our-work"
+        variant="home"
+        eyebrowKey="works.eyebrow"
+        titleKey="works.title"
+        leadKey="works.lead"
+        items={mergeWorks(projects)}
+        filters={[
+          { value: 'all', label: 'software.filterAll' },
+          { value: 'websites', label: 'works.catWebsites' },
+          { value: 'pos', label: 'works.catPos' },
+          { value: 'invitations', label: 'works.catInvitations' },
+          { value: 'cv', label: 'works.catCv' },
+          { value: 'automation', label: 'software.filterAutomation' },
+          { value: 'repairs', label: 'works.catRepairsUpgrades' },
+        ]}
+      />
       <WhatsAppBand />
       <LocationStrip />
     </>

@@ -124,6 +124,36 @@ export const cloudAdminUpdateProduct = (token: string, id: string, input: CloudP
 export const cloudAdminArchiveProduct = (token: string, id: string) =>
   staffApi<Record<string, never>>(token, '/admin/products/' + encodeURIComponent(id), 'DELETE')
 
+/* ------------------------- Staff work showcase (cloud) --------------------- */
+
+export type CloudWorkRecord = {
+  title: string
+  summary: string
+  description: string
+  tags: string[]
+  highlights: string[]
+  year: string
+  url: string | null
+  cover_image_url: string | null
+  link_label: string
+  status_badge: 'live' | 'demo' | 'sample' | 'completed'
+  whatsapp_message: string
+  work_type: 'software' | 'repair'
+  category: 'business' | 'personal' | 'automation' | 'hardware' | 'diagnostics' | 'upgrades'
+  showcase_category: 'websites' | 'pos' | 'invitations' | 'cv' | 'automation' | 'repairs'
+  gradient: string
+  sort_order: number
+  is_published: boolean
+}
+
+export const cloudAdminListWorks = (token: string) => staffApi<CloudWorkRecord[]>(token, '/admin/works')
+export const cloudAdminCreateWork = (token: string, input: CloudWorkRecord) =>
+  staffApi<CloudWorkRecord>(token, '/admin/works', 'POST', input)
+export const cloudAdminUpdateWork = (token: string, id: string, input: CloudWorkRecord) =>
+  staffApi<CloudWorkRecord>(token, '/admin/works/' + encodeURIComponent(id), 'PUT', input)
+export const cloudAdminArchiveWork = (token: string, id: string) =>
+  staffApi<Record<string, never>>(token, '/admin/works/' + encodeURIComponent(id), 'DELETE')
+
 /* ------------------------- Staff game catalog (cloud) ---------------------- */
 
 export type AdminGameCover = { storage_path: string; rights_verified: boolean }

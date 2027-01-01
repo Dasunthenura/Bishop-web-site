@@ -20,6 +20,8 @@ import { site } from '../lib/i18n'
 import { Reveal, SectionHead } from '../components/layout'
 import { WhatsAppIcon, waLink } from '../components/brand'
 import { TrackSearch } from '../components/track-search'
+import { WorkShowcase } from '../components/work-showcase'
+import { mergeWorks } from '../data/works'
 
 const faultOptions = [
   { key: 'services.repairTitle', label: 'No power / won\'t turn on', si: 'පණ නොගැන්වේ', body: 'repair.f1', icon: Cpu },
@@ -39,7 +41,8 @@ const deviceTypes = [
 ]
 
 export default function RepairPage() {
-  const { t, lang, navigate } = useApp()
+  const { t, lang, navigate, projects } = useApp()
+  const repairShowcaseWorks = mergeWorks(projects).filter((w) => w.kind === 'repair')
   const [fault, setFault] = useState('No power / won\'t turn on')
   const [device, setDevice] = useState('Laptop')
   const [brand, setBrand] = useState('')
@@ -307,6 +310,20 @@ export default function RepairPage() {
           </div>
         </div>
       </section>
+
+      {/* our repair work */}
+      <WorkShowcase
+        id="our-work"
+        titleKey="works.repairTitle"
+        leadKey="works.repairLead"
+        items={repairShowcaseWorks}
+        filters={[
+          { value: 'all', label: 'software.filterAll' },
+          { value: 'hardware', label: 'works.catHardware' },
+          { value: 'diagnostics', label: 'works.catDiagnostics' },
+          { value: 'upgrades', label: 'works.catUpgrades' },
+        ]}
+      />
 
       {/* trust + hours */}
       <section className="bg-white py-14 sm:py-20">

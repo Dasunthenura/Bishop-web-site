@@ -144,6 +144,15 @@ export async function fetchSupabaseSnapshot(): Promise<CloudSnapshot> {
     id: row.id, title: row.title, title_si: '', client: '', summary: row.summary || '', summary_si: '',
     tags: row.tags || [], year: row.year, url: row.url, gradient: row.gradient,
     published: true, sort: row.sort_order,
+    workType: row.work_type === 'repair' ? 'repair' : 'software',
+    category: row.category || undefined,
+    showcaseCategory: row.showcase_category || undefined,
+    description: row.description || '',
+    coverImage: row.cover_image_url || null,
+    linkLabel: row.link_label || '',
+    statusBadge: row.status_badge || undefined,
+    highlights: row.highlights || [],
+    whatsappMessage: row.whatsapp_message || '',
   }))
   const counts=stats.data as any
   const pulse:Pulse={repairsOpen:Number(counts?.repairsOpen)||0,buildsOpen:Number(counts?.buildsOpen)||0,doneThisWeek:Number(counts?.doneThisWeek)||0,updatedAt:String(counts?.updatedAt||'')}

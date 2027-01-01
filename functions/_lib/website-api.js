@@ -12,6 +12,7 @@
 import { createSupabaseRest, normalizeSupabaseConfig, SupabaseRequestError } from './supabase-rest.js'
 import {
   createProductPayload,
+  createWorkPayload,
   isValidUuid,
   mapPublicCatalog,
   mapPublicGames,
@@ -19,6 +20,8 @@ import {
   mapPublicPulse,
   ProductInputError,
   updateProductPayload,
+  updateWorkPayload,
+  WorkInputError,
 } from './catalog.js'
 import {
   InputError as GameInputError,
@@ -505,6 +508,49 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
       return json(row)
     }
 
+    /* --------------------------- staff work showcase ----------------------- */
+    if (pathname === '/api/admin/works' && (method === 'GET' || method === 'POST')) {
+      const { sb, token, user } = await requireAdmin(request)
+      if (method === 'GET') {
+        const rows = await callAdmin(() => sb.selectAs('portfolio_projects', 'select=*&order=sort_order,created_at', token))
+        return json(Array.isArray(rows) ? rows : [])
+      }
+      const body = await readJsonBody(request)
+      const payload = createWorkPayload(body)
+      const created = await callAdmin(() => sb.insertAs('portfolio_projects', payload, token))
+      const row = Array.isArray(created) ? created[0] : created
+      if (!row || !row.id) throw new HttpError(503, 'The work showcase service is temporarily unavailable.')
+      await audit(sb, token, user, 'work.created', 'portfolio_projects', row.id)
+      return json(row, 201)
+    }
+
+    const workMatch = pathname.match(/^\/api\/admin\/works\/([^/]+)$/)
+    if (workMatch && (method === 'PUT' || method === 'PATCH' || method === 'DELETE')) {
+      const id = decodeURIComponent(workMatch[1])
+      if (!isValidUuid(id)) throw new HttpError(404, 'This work no longer exists.')
+      const { sb, token, user } = await requireAdmin(request)
+      if (method === 'DELETE') {
+        const archived = await callAdmin(() =>
+          sb.patchAs('portfolio_projects', 'id=eq.' + id, { is_published: false }, token),
+        )
+        if (!Array.isArray(archived) || !archived[0]) throw new HttpError(404, 'This work no longer exists.')
+        await audit(sb, token, user, 'work.archived', 'portfolio_projects', id)
+        return json({})
+      }
+      const body = await readJsonBody(request)
+      const existing = await callAdmin(() =>
+        sb.selectAs('portfolio_projects', 'select=*&id=eq.' + id + '&limit=1', token),
+      )
+      if (!Array.isArray(existing) || !existing[0]) throw new HttpError(404, 'This work no longer exists.')
+      const patch = updateWorkPayload(body, existing[0])
+      if (!Object.keys(patch).length) throw new HttpError(400, 'No work changes were provided.')
+      const updated = await callAdmin(() => sb.patchAs('portfolio_projects', 'id=eq.' + id, patch, token))
+      const row = Array.isArray(updated) ? updated[0] : updated
+      if (!row) throw new HttpError(404, 'This work no longer exists.')
+      await audit(sb, token, user, 'work.updated', 'portfolio_projects', id)
+      return json(row)
+    }
+
     /* ---------------------------- staff game catalog ------------------------ */
     if (pathname === '/api/admin/games' && (method === 'GET' || method === 'POST')) {
       const { sb, token, user } = await requireAdmin(request)
@@ -738,6 +784,7 @@ export function createWebsiteApiHandler(env = {}, options = {}) {
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status)
       if (error instanceof ProductInputError) return json({ error: error.message }, 400)
+      if (error instanceof WorkInputError) return json({ error: error.message }, 400)
       if (error instanceof ServiceInputError) return json({ error: error.message }, 400)
       if (error instanceof SupabaseRequestError) {
         const mapped = mapAdminSupabaseError(error)
