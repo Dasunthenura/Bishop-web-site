@@ -1085,10 +1085,13 @@ export default function SoftwarePage() {
         titleKey="works.softwareTitle"
         leadKey="works.softwareLead"
         items={softwareWorks}
+        filterBy="homeCategory"
         filters={[
           { value: 'all', label: 'software.filterAll' },
-          { value: 'business', label: 'software.filterBusiness' },
-          { value: 'personal', label: 'software.filterPersonal' },
+          { value: 'websites', label: 'works.catWebsites' },
+          { value: 'pos', label: 'works.catPos' },
+          { value: 'invitations', label: 'works.catInvitations' },
+          { value: 'cv', label: 'works.catCv' },
           { value: 'automation', label: 'software.filterAutomation' },
         ]}
         className="bg-mist py-14 sm:py-20"

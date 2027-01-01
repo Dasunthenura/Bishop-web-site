@@ -138,16 +138,23 @@ function WorkCard({
   item,
   onDetails,
   variant = 'default',
+  badgeByHome = false,
+  open = false,
+  onToggleItem,
 }: {
   item: WorkItem
   onDetails: (item: WorkItem) => void
   /** 'home' swaps the details/WhatsApp actions for an inline Expand/Collapse */
   variant?: 'default' | 'home'
+  /** badge shows the showcase (home) category instead of the work category */
+  badgeByHome?: boolean
+  /** Home expand state — owned by the showcase so only one card is open */
+  open?: boolean
+  onToggleItem?: (id: string) => void
 }) {
   const { t } = useApp()
   const Icon = item.icon
   const title = t(item.title)
-  const [open, setOpen] = useState(false)
   const btnId = `${item.id}-expand`
   const panelId = `${item.id}-panel`
   return (
@@ -165,7 +172,7 @@ function WorkCard({
             <Icon size={44} strokeWidth={1.4} />
           </span>
         )}
-        <span className="our-work-cat">{t(variant === 'home' ? HOME_CATEGORY_LABEL_KEYS[item.homeCategory] : CATEGORY_LABEL_KEYS[item.category])}</span>
+        <span className="our-work-cat">{t(variant === 'home' || badgeByHome ? HOME_CATEGORY_LABEL_KEYS[item.homeCategory] : CATEGORY_LABEL_KEYS[item.category])}</span>
         <span className="our-work-status">{t(STATUS_LABEL_KEYS[item.status])}</span>
       </div>
 
@@ -212,7 +219,7 @@ function WorkCard({
                 className="our-work-expand-btn"
                 aria-expanded={open}
                 aria-controls={panelId}
-                onClick={() => setOpen((v) => !v)}
+                onClick={() => onToggleItem?.(item.id)}
               >
                 <span>{t(open ? 'works.collapse' : 'works.expand')}</span>
                 <ChevronDown size={15} className={`our-work-chevron${open ? ' is-up' : ''}`} aria-hidden="true" />
@@ -256,6 +263,7 @@ export function WorkShowcase({
   filters,
   className = 'bg-white py-14 sm:py-20',
   variant = 'default',
+  filterBy = 'category',
 }: {
   id?: string
   eyebrowKey?: DictKey
@@ -266,17 +274,22 @@ export function WorkShowcase({
   className?: string
   /** 'home' = showcase-category filters + inline Expand/Collapse cards */
   variant?: 'default' | 'home'
+  /** 'homeCategory' filters/badges by project type (Our Software Work) */
+  filterBy?: 'category' | 'homeCategory'
 }) {
   const { t } = useApp()
   const [filter, setFilter] = useState<WorkFilterValue>('all')
   const [detailsFor, setDetailsFor] = useState<WorkItem | null>(null)
-  const matches = (item: WorkItem) => (variant === 'home' ? homeMatches(item, filter) : workMatches(item, filter))
+  /* Home expansion is single-open: only the clicked card (by stable id)
+     shows its details; expanding another card collapses this one. */
+  const [openId, setOpenId] = useState<string | null>(null)
+  const byHome = variant === 'home' || filterBy === 'homeCategory'
+  const matches = (item: WorkItem) => (byHome ? homeMatches(item, filter) : workMatches(item, filter))
   const visible = items.filter(matches)
-  /* Home shows only filters that have matching work */
-  const shownFilters =
-    variant === 'home'
-      ? filters.filter((f) => f.value === 'all' || items.some((item) => homeMatches(item, f.value)))
-      : filters
+  /* Showcase-category mode shows only filters that have matching work */
+  const shownFilters = byHome
+    ? filters.filter((f) => f.value === 'all' || items.some((item) => homeMatches(item, f.value)))
+    : filters
 
   return (
     <section id={id} className={`our-work-section ${className}`}>
@@ -310,8 +323,15 @@ export function WorkShowcase({
 
         <div className={`our-work-grid${variant === 'home' ? ' our-work-grid--home' : ''}`}>
           {visible.map((item, i) => (
-            <Reveal key={item.id} delay={(i % 3) * 70} className="h-full">
-              <WorkCard item={item} onDetails={setDetailsFor} variant={variant} />
+            <Reveal key={item.id} delay={(i % 3) * 70} className={variant === 'home' ? '' : 'h-full'}>
+              <WorkCard
+                item={item}
+                onDetails={setDetailsFor}
+                variant={variant}
+                badgeByHome={byHome}
+                open={openId === item.id}
+                onToggleItem={(id) => setOpenId((prev) => (prev === id ? null : id))}
+              />
             </Reveal>
           ))}
         </div>

@@ -1947,7 +1947,7 @@ html[lang="si"] .our-work-panel-body { line-height: 1.8; }
 /* --- /software scroll cue (mouse outline, theme-accented) --- */
 .forge-scroll-cue-wrap {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   padding: 0.4rem 0 0.15rem;
   transition: opacity 0.35s ease, visibility 0s;
 }
@@ -1961,7 +1961,8 @@ html[lang="si"] .our-work-panel-body { line-height: 1.8; }
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.35rem 0.65rem;
+  /* flush with the service-card column's left edge (sequence padding) */
+  padding: 0.35rem 0.65rem 0.35rem 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -2011,3 +2012,7 @@ html[lang="si"] .our-work-panel-body { line-height: 1.8; }
   .forge-mouse-pill { animation: none; }
   .forge-scroll-cue-wrap { transition: none; }
 }
+
+/* Home grid: an expanded card must not stretch its neighbours — cards keep
+   their natural (collapsed) height, only the grid row below moves down. */
+.our-work-grid--home .our-work-card { height: auto; }
