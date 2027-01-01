@@ -143,9 +143,6 @@ function HeroArt() {
                 >
                   {t(card.labelKey)}
                 </span>
-                <span className="arrow-nudge grid shrink-0 place-items-center">
-                  <ArrowRight size={16} />
-                </span>
               </span>
             </button>
           )
@@ -340,7 +337,6 @@ function StoreBanner() {
               <span className="mt-3 flex flex-col items-stretch gap-2 sm:mt-4 sm:flex-row sm:items-center">
                 <span className="btn btn-primary w-full gap-1.5 sm:w-auto" aria-hidden="true">
                   {t('storeBanner.cta')}
-                  <ArrowRight size={16} className="store-banner-arrow" />
                 </span>
                 <span className="hidden items-center gap-3 sm:flex">
                   {[t('storeBanner.trust1'), t('storeBanner.trust2')].map((item) => (
@@ -427,7 +423,6 @@ function FeaturedPicks() {
               </button>
               <button type="button" onClick={() => navigate('/store')} className="btn btn-quiet btn-sm">
                 {t('common.viewAll')}
-                <ArrowRight size={13} />
               </button>
             </div>
           }
@@ -468,7 +463,6 @@ function SoftwarePreview() {
           action={
             <button type="button" onClick={() => navigate('/software')} className="btn btn-quiet btn-sm">
               {t('work.view')}
-              <ArrowRight size={13} />
             </button>
           }
         />

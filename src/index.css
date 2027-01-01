@@ -442,47 +442,8 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-  .arrow-nudge { transition: none !important; }
   .reveal { opacity: 1 !important; transform: none !important; }
   .page-enter { animation: none !important; }
-}
-
-/* Hero button arrow: slides right when the card/button is hovered or focused.
-   Written as a plain transform so it composes with any element (the Tailwind
-   translate-* utilities use the newer `translate` property, which does not
-   move a flex sibling unless the layout is reflowed). */
-.arrow-nudge {
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.group:hover .arrow-nudge,
-.group:focus-visible .arrow-nudge {
-  transform: translateX(5px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .arrow-nudge { transition: none; }
-  .group:hover .arrow-nudge,
-  .group:focus-visible .arrow-nudge { transform: none; }
-}
-
-/* Store banner CTA arrow — desktop hover/keyboard focus glides it ~4px right
-   (label never moves); touch devices get the same nudge on press. Keyframes
-   intentionally avoid Tailwind translate utilities so the reduced-motion rule
-   below is authoritative. */
-.store-banner-arrow { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
-.group:hover .store-banner-arrow,
-.group:focus-visible .store-banner-arrow {
-  transform: translateX(4px);
-}
-@media (hover: none) {
-  .group:active .store-banner-arrow {
-    transform: translateX(4px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .store-banner-arrow { transition: none; transform: none; }
-  .group:hover .store-banner-arrow,
-  .group:focus-visible .store-banner-arrow,
-  .group:active .store-banner-arrow { transform: none; }
 }
 
 /* --- track banner + stack band (below the forge) --- */
