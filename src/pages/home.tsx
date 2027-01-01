@@ -587,10 +587,12 @@ export default function HomePage() {
         items={WORKS}
         filters={[
           { value: 'all', label: 'software.filterAll' },
-          { value: 'business', label: 'software.filterBusiness' },
-          { value: 'personal', label: 'software.filterPersonal' },
+          { value: 'websites', label: 'works.catWebsites' },
+          { value: 'pos', label: 'works.catPos' },
+          { value: 'invitations', label: 'works.catInvitations' },
+          { value: 'cv', label: 'works.catCv' },
           { value: 'automation', label: 'software.filterAutomation' },
-          { value: 'repairs', label: 'works.filterRepairs' },
+          { value: 'repairs', label: 'works.catRepairsUpgrades' },
         ]}
       />
       <WhatsAppBand />

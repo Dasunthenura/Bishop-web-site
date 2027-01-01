@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown } from 'lucide-react'
 import { useApp } from '../lib/store'
 import type { DictKey } from '../lib/i18n'
 import { WhatsAppIcon, waLink } from './brand'
 import { Reveal, SectionHead } from './layout'
 import {
   CATEGORY_LABEL_KEYS,
+  HOME_CATEGORY_LABEL_KEYS,
   STATUS_LABEL_KEYS,
+  homeMatches,
   workMatches,
   type WorkFilterValue,
   type WorkItem,
@@ -139,13 +141,15 @@ function WorkCard({
 }: {
   item: WorkItem
   onDetails: (item: WorkItem) => void
-  /** 'home' swaps the details/WhatsApp actions for View Work + Explore */
+  /** 'home' swaps the details/WhatsApp actions for an inline Expand/Collapse */
   variant?: 'default' | 'home'
 }) {
-  const { t, navigate } = useApp()
+  const { t } = useApp()
   const Icon = item.icon
   const title = t(item.title)
-  const exploreHref = item.explore ?? (item.kind === 'repair' ? '/repair#our-work' : undefined)
+  const [open, setOpen] = useState(false)
+  const btnId = `${item.id}-expand`
+  const panelId = `${item.id}-panel`
   return (
     <article id={`work-${item.id}`} className="our-work-card" data-category={item.category} data-kind={item.kind}>
       <div
@@ -161,7 +165,7 @@ function WorkCard({
             <Icon size={44} strokeWidth={1.4} />
           </span>
         )}
-        <span className="our-work-cat">{t(CATEGORY_LABEL_KEYS[item.category])}</span>
+        <span className="our-work-cat">{t(variant === 'home' ? HOME_CATEGORY_LABEL_KEYS[item.homeCategory] : CATEGORY_LABEL_KEYS[item.category])}</span>
         <span className="our-work-status">{t(STATUS_LABEL_KEYS[item.status])}</span>
       </div>
 
@@ -173,33 +177,50 @@ function WorkCard({
             <span key={key} className="our-work-tag">{t(key)}</span>
           ))}
         </div>
-        <div className="our-work-actions">
-          {variant === 'home' ? (
-            <>
-              {item.workUrl ? (
-                <a className="our-work-btn our-work-btn-primary" href={item.workUrl} target="_blank" rel="noopener noreferrer">
-                  <span>{t('works.viewWork')}</span>
-                  <ArrowUpRight size={14} aria-hidden="true" />
-                </a>
-              ) : (
-                <button type="button" className="our-work-btn our-work-btn-primary" onClick={() => onDetails(item)} aria-haspopup="dialog">
-                  {t('works.viewWork')}
-                </button>
-              )}
-              {exploreHref && (
-                <a
-                  className="our-work-btn our-work-btn-ghost"
-                  href={exploreHref}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    navigate(exploreHref)
-                  }}
-                >
-                  {t(item.kind === 'repair' ? 'works.exploreRepair' : 'works.exploreService')}
-                </a>
-              )}
-            </>
-          ) : (
+        {variant === 'home' ? (
+          <>
+            <div
+              id={panelId}
+              role="region"
+              aria-labelledby={btnId}
+              className={`our-work-panel${open ? ' is-open' : ''}`}
+              inert={!open}
+            >
+              <div className="our-work-panel-inner">
+                {item.image && (
+                  <img className="our-work-panel-img" src={item.image} alt={t(item.imageAlt)} loading="lazy" decoding="async" />
+                )}
+                <h4 className="our-work-dialog-h">{t('works.overview')}</h4>
+                <p className="our-work-panel-body">{t(item.detail)}</p>
+                <h4 className="our-work-dialog-h">{t('works.keyFeatures')}</h4>
+                <ul className="our-work-dialog-list">
+                  {item.tags.map((key) => (
+                    <li key={key}>
+                      <span className="our-work-check" aria-hidden="true">
+                        <Check size={10} strokeWidth={3.4} />
+                      </span>
+                      {t(key)}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="our-work-expand-row">
+              <button
+                type="button"
+                id={btnId}
+                className="our-work-expand-btn"
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => setOpen((v) => !v)}
+              >
+                <span>{t(open ? 'works.collapse' : 'works.expand')}</span>
+                <ChevronDown size={15} className={`our-work-chevron${open ? ' is-up' : ''}`} aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="our-work-actions">
             <>
               <button type="button" className="our-work-btn our-work-btn-primary" onClick={() => onDetails(item)} aria-haspopup="dialog">
                 {t('works.viewDetails')}
@@ -215,8 +236,8 @@ function WorkCard({
                 <span>{t('software.cardWaLabel')}</span>
               </a>
             </>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </article>
   )
@@ -243,13 +264,19 @@ export function WorkShowcase({
   items: WorkItem[]
   filters: WorkFilterDef[]
   className?: string
-  /** 'home' = View Work + Explore actions instead of details/WhatsApp */
+  /** 'home' = showcase-category filters + inline Expand/Collapse cards */
   variant?: 'default' | 'home'
 }) {
   const { t } = useApp()
   const [filter, setFilter] = useState<WorkFilterValue>('all')
   const [detailsFor, setDetailsFor] = useState<WorkItem | null>(null)
-  const visible = items.filter((item) => workMatches(item, filter))
+  const matches = (item: WorkItem) => (variant === 'home' ? homeMatches(item, filter) : workMatches(item, filter))
+  const visible = items.filter(matches)
+  /* Home shows only filters that have matching work */
+  const shownFilters =
+    variant === 'home'
+      ? filters.filter((f) => f.value === 'all' || items.some((item) => homeMatches(item, f.value)))
+      : filters
 
   return (
     <section id={id} className={`our-work-section ${className}`}>
@@ -261,7 +288,7 @@ export function WorkShowcase({
         />
 
         <div className="our-work-filters" role="group" aria-label={t('works.filterLabel')}>
-          {filters.map((f) => {
+          {shownFilters.map((f) => {
             const active = f.value === filter
             return (
               <button
@@ -281,7 +308,7 @@ export function WorkShowcase({
           </span>
         </div>
 
-        <div className="our-work-grid">
+        <div className={`our-work-grid${variant === 'home' ? ' our-work-grid--home' : ''}`}>
           {visible.map((item, i) => (
             <Reveal key={item.id} delay={(i % 3) * 70} className="h-full">
               <WorkCard item={item} onDetails={setDetailsFor} variant={variant} />
@@ -290,7 +317,7 @@ export function WorkShowcase({
         </div>
       </div>
 
-      <WorkDetailsDialog item={detailsFor} onClose={() => setDetailsFor(null)} />
+      {variant !== 'home' && <WorkDetailsDialog item={detailsFor} onClose={() => setDetailsFor(null)} />}
     </section>
   )
 }

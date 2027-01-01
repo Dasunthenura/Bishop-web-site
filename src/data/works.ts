@@ -17,12 +17,16 @@ export type SoftwareCategory = 'business' | 'personal' | 'automation'
 export type RepairCategory = 'hardware' | 'diagnostics' | 'upgrades'
 export type WorkCategory = SoftwareCategory | RepairCategory
 export type WorkStatus = 'project' | 'demo' | 'sample'
+/** Home "Our Work" showcase filter category — one explicit value per item. */
+export type HomeCategory = 'websites' | 'pos' | 'invitations' | 'cv' | 'automation' | 'repairs'
 
 export interface WorkItem {
   /** stable id — used as React key and deep-link anchor fragment */
   id: string
   kind: 'software' | 'repair'
   category: WorkCategory
+  /** explicit Home showcase category (drives the Home filter + card badge) */
+  homeCategory: HomeCategory
   status: WorkStatus
   icon: ComponentType<{ size?: number | string; strokeWidth?: number | string }>
   /** placeholder gradient (deep → accent) shown when no screenshot exists */
@@ -59,6 +63,15 @@ export const STATUS_LABEL_KEYS: Record<WorkStatus, DictKey> = {
   sample: 'works.statusSample',
 }
 
+export const HOME_CATEGORY_LABEL_KEYS: Record<HomeCategory, DictKey> = {
+  websites: 'works.catWebsites',
+  pos: 'works.catPos',
+  invitations: 'works.catInvitations',
+  cv: 'works.catCv',
+  automation: 'software.filterAutomation',
+  repairs: 'works.catRepairsUpgrades',
+}
+
 /*
  * Starter catalog. Software examples marked Demo/Sample are illustrative
  * mockups of the services we sell (no live URLs exist in the repo yet, so
@@ -71,6 +84,7 @@ export const WORKS: WorkItem[] = [
     id: 'vikka-marketplace',
     kind: 'software',
     category: 'business',
+    homeCategory: 'websites',
     status: 'demo',
     icon: ShoppingBag,
     gradient: ['#059669', '#10b981'],
@@ -86,6 +100,7 @@ export const WORKS: WorkItem[] = [
     id: 'retail-pos-demo',
     kind: 'software',
     category: 'business',
+    homeCategory: 'pos',
     status: 'demo',
     icon: Store,
     gradient: ['#0f766e', '#12a594'],
@@ -100,6 +115,7 @@ export const WORKS: WorkItem[] = [
     id: 'business-website-demo',
     kind: 'software',
     category: 'business',
+    homeCategory: 'websites',
     status: 'demo',
     icon: Globe2,
     gradient: ['#0b5f58', '#0f766e'],
@@ -114,6 +130,7 @@ export const WORKS: WorkItem[] = [
     id: 'wedding-invitation-demo',
     kind: 'software',
     category: 'personal',
+    homeCategory: 'invitations',
     status: 'sample',
     icon: Heart,
     gradient: ['#6d4cb3', '#8b6fd6'],
@@ -128,6 +145,7 @@ export const WORKS: WorkItem[] = [
     id: 'cv-bio-card-demo',
     kind: 'software',
     category: 'personal',
+    homeCategory: 'cv',
     status: 'demo',
     icon: FileText,
     gradient: ['#58389a', '#6d4cb3'],
@@ -142,6 +160,7 @@ export const WORKS: WorkItem[] = [
     id: 'whatsapp-chatbot-demo',
     kind: 'software',
     category: 'automation',
+    homeCategory: 'automation',
     status: 'demo',
     icon: Bot,
     gradient: ['#2459b3', '#3d7bd6'],
@@ -156,6 +175,7 @@ export const WORKS: WorkItem[] = [
     id: 'ai-smart-replies-sample',
     kind: 'software',
     category: 'automation',
+    homeCategory: 'automation',
     status: 'sample',
     icon: Sparkles,
     gradient: ['#1d4690', '#2459b3'],
@@ -170,6 +190,7 @@ export const WORKS: WorkItem[] = [
     id: 'pc-diagnostic-sample',
     kind: 'repair',
     category: 'diagnostics',
+    homeCategory: 'repairs',
     status: 'sample',
     icon: Gauge,
     gradient: ['#047857', '#10b981'],
@@ -184,6 +205,7 @@ export const WORKS: WorkItem[] = [
     id: 'ssd-upgrade-sample',
     kind: 'repair',
     category: 'upgrades',
+    homeCategory: 'repairs',
     status: 'sample',
     icon: HardDrive,
     gradient: ['#065f46', '#059669'],
@@ -198,6 +220,7 @@ export const WORKS: WorkItem[] = [
     id: 'laptop-hardware-repair-sample',
     kind: 'repair',
     category: 'hardware',
+    homeCategory: 'repairs',
     status: 'sample',
     icon: Wrench,
     gradient: ['#13221f', '#1b5e4b'],
@@ -218,9 +241,16 @@ export type WorkFilterValue =
   | SoftwareCategory
   | RepairCategory
   | 'repairs'
+  | HomeCategory
 
 export function workMatches(item: WorkItem, filter: WorkFilterValue): boolean {
   if (filter === 'all') return true
   if (filter === 'repairs') return item.kind === 'repair'
   return item.category === filter
+}
+
+/** Home showcase matching — by the item's explicit homeCategory. */
+export function homeMatches(item: WorkItem, filter: WorkFilterValue): boolean {
+  if (filter === 'all') return true
+  return item.homeCategory === filter
 }

@@ -904,6 +904,53 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /* Scroll cue — visibility is fully independent of the Bishop's own scroll
+     progress: an IntersectionObserver on the cue wrapper fades it out once
+     it scrolls past, and back in on return. The wrapper keeps its layout
+     footprint (opacity/visibility only), so hiding never moves content. */
+  const cueRef = useRef<HTMLDivElement | null>(null)
+  const [cueVisible, setCueVisible] = useState(true)
+  useEffect(() => {
+    const el = cueRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      ([entry]) => setCueVisible(entry.isIntersecting),
+      { threshold: 0 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const scrollToFirstCard = () => {
+    const first = visibleServices[0]
+    if (!first) return
+    const el = document.getElementById(first.anchor)
+    if (!el) return
+    const headerH = document.querySelector('[data-site-header]')?.getBoundingClientRect().height ?? 88
+    let offset = headerH + 14
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      const rail = sequenceRef.current?.querySelector<HTMLElement>('.forge-rail')
+      offset = Math.max(offset, 76 + (rail?.offsetHeight ?? 118) + 10)
+    }
+    const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset)
+    window.scrollTo({ top, behavior: reduced ? ('instant' as ScrollBehavior) : 'smooth' })
+  }
+  const scrollCue = (
+    <div ref={cueRef} className={`forge-scroll-cue-wrap${cueVisible ? '' : ' is-hidden'}`}>
+      <button
+        type="button"
+        className="forge-scroll-cue"
+        onClick={scrollToFirstCard}
+        disabled={!cueVisible}
+        aria-label={t('software.scrollDown')}
+      >
+        <span className="forge-mouse" aria-hidden="true">
+          <span className="forge-mouse-pill" />
+        </span>
+        <span className="forge-scroll-cue-label" aria-hidden="true">{t('software.scrollDown')}</span>
+      </button>
+    </div>
+  )
+
   if (isMobile) {
     /* ------- phones — sticky centered Bishop above five always-expanded cards ------- */
     return (
@@ -911,6 +958,8 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
         <Hero bandRef={bandRef} />
 
         <CategoryFilters value={filter} onChange={setFilter} count={visibleServices.length} />
+
+        {scrollCue}
 
         {/* particle layer — hero particles ride this layer into the sticky bishop */}
         <svg ref={particleLayerRef} className="forge-particle-layer" aria-hidden="true">
@@ -962,6 +1011,8 @@ function ForgeSequence({ reduced }: { reduced: boolean }) {
       <Hero bandRef={bandRef} />
 
       <CategoryFilters value={filter} onChange={setFilter} count={visibleServices.length} />
+
+      {scrollCue}
 
       {/* particle layer — hero particles ride this layer into the rail */}
       <svg ref={particleLayerRef} className="forge-particle-layer" aria-hidden="true">
